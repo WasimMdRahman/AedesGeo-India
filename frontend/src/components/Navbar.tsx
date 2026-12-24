@@ -4,7 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowLeft, Map, Sliders, BarChart3, FileSpreadsheet } from "lucide-react";
 
-const OVERVIEW_URL = process.env.NEXT_PUBLIC_OVERVIEW_URL || "http://127.0.0.1:3001";
+const OVERVIEW_URL =
+  process.env.NEXT_PUBLIC_OVERVIEW_URL ||
+  (typeof window !== "undefined" &&
+  (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
+    ? "http://127.0.0.1:3001"
+    : "https://aedesgeo-overview.onrender.com");
 
 const NAV_ITEMS = [
   { href: "/", label: "Surveillance Map", icon: Map },

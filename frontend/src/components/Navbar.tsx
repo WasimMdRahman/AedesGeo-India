@@ -9,7 +9,7 @@ const OVERVIEW_URL =
   (typeof window !== "undefined" &&
   (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
     ? "http://127.0.0.1:3001"
-    : "https://aedesgeo-overview.onrender.com");
+    : "https://aedesgeo-india-2.onrender.com");
 
 const NAV_ITEMS = [
   { href: "/", label: "Surveillance Map", icon: Map },

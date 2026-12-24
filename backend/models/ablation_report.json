@@ -1,0 +1,39 @@
+{
+  "ablation_study": [
+    {
+      "configuration": "1. Climate Only (NASA POWER)",
+      "features": 15,
+      "roc_auc": 0.7214,
+      "mae": 3.8,
+      "log_corr": 0.159
+    },
+    {
+      "configuration": "2. + Vegetation (LAI) & Demographics (Census/SEDAC)",
+      "features": 20,
+      "roc_auc": 0.9519,
+      "mae": 3.1,
+      "log_corr": 0.6705
+    },
+    {
+      "configuration": "3. Full Fused System (+ Real EpiClim Case Lags)",
+      "features": 23,
+      "roc_auc": 0.9484,
+      "mae": 2.96,
+      "log_corr": 0.6962
+    }
+  ],
+  "biological_sanity": [
+    {
+      "scenario": "Cool Winter (Jan, 16\u00b0C, 2mm rain)",
+      "predicted_cases": 10.9
+    },
+    {
+      "scenario": "Dry Heatwave (May, 39\u00b0C, 3mm rain)",
+      "predicted_cases": 8.0
+    },
+    {
+      "scenario": "Peak Monsoon (Sep, 28\u00b0C, 190mm 2w-lag rain, 85% RH)",
+      "predicted_cases": 49.8
+    }
+  ]
+}

@@ -1,0 +1,2553 @@
+{
+  "best_model": "LightGBM",
+  "synthetic_data_pct": 0,
+  "split_strategy": "100% Real EpiClim/IDSP Chronological Holdout (Train: 2009\u20132018, Test: 2019\u20132022)",
+  "holdout_year": "2019\u20132022",
+  "train_rows": 15080,
+  "test_rows": 6032,
+  "feature_count": 23,
+  "benchmarks": [
+    {
+      "model": "LightGBM",
+      "family": "Leaf-wise Gradient Boosting",
+      "mae": 2.96,
+      "rmse": 76.75,
+      "r2": 0.0142,
+      "roc_auc": 0.9484,
+      "log_corr": 0.6962,
+      "smape_pct": 94.84,
+      "train_seconds": 1.22
+    },
+    {
+      "model": "XGBoost",
+      "family": "Regularized Gradient Boosting",
+      "mae": 2.93,
+      "rmse": 76.74,
+      "r2": 0.0144,
+      "roc_auc": 0.9481,
+      "log_corr": 0.7204,
+      "smape_pct": 94.81,
+      "train_seconds": 1.19
+    },
+    {
+      "model": "HistGradientBoosting",
+      "family": "Histogram Gradient Boosting",
+      "mae": 2.97,
+      "rmse": 76.82,
+      "r2": 0.0123,
+      "roc_auc": 0.9385,
+      "log_corr": 0.6688,
+      "smape_pct": 93.85,
+      "train_seconds": 0.97
+    },
+    {
+      "model": "Extra Trees",
+      "family": "Extremely Randomized Trees",
+      "mae": 3.1,
+      "rmse": 77.0,
+      "r2": 0.0078,
+      "roc_auc": 0.9277,
+      "log_corr": 0.5955,
+      "smape_pct": 92.77,
+      "train_seconds": 0.51
+    },
+    {
+      "model": "Random Forest",
+      "family": "Bagging Tree Ensemble",
+      "mae": 2.97,
+      "rmse": 76.96,
+      "r2": 0.0087,
+      "roc_auc": 0.9178,
+      "log_corr": 0.6541,
+      "smape_pct": 91.78,
+      "train_seconds": 1.76
+    },
+    {
+      "model": "MLP Neural Network",
+      "family": "Deep Learning (MLP)",
+      "mae": 3.21,
+      "rmse": 77.7,
+      "r2": -0.0104,
+      "roc_auc": 0.8702,
+      "log_corr": 0.5405,
+      "smape_pct": 87.02,
+      "train_seconds": 3.86
+    },
+    {
+      "model": "Ridge Regression",
+      "family": "Regularized Linear Baseline",
+      "mae": 3.19,
+      "rmse": 77.33,
+      "r2": -0.0009,
+      "roc_auc": 0.7851,
+      "log_corr": 0.2224,
+      "smape_pct": 78.51,
+      "train_seconds": 0.02
+    }
+  ],
+  "shap_importance": [
+    {
+      "feature": "lai",
+      "label": "Leaf Area Index (Vegetation)",
+      "mean_abs_shap": 0.205,
+      "share_pct": 20.84
+    },
+    {
+      "feature": "cases_roll4",
+      "label": "4-Week Rolling Avg Cases",
+      "mean_abs_shap": 0.1412,
+      "share_pct": 14.35
+    },
+    {
+      "feature": "lat",
+      "label": "Latitude",
+      "mean_abs_shap": 0.1115,
+      "share_pct": 11.33
+    },
+    {
+      "feature": "urban_pct",
+      "label": "Urbanization (%)",
+      "mean_abs_shap": 0.0887,
+      "share_pct": 9.02
+    },
+    {
+      "feature": "pop_density",
+      "label": "Population Density (/km\u00b2)",
+      "mean_abs_shap": 0.0744,
+      "share_pct": 7.56
+    },
+    {
+      "feature": "week_sin",
+      "label": "Seasonality (sin)",
+      "mean_abs_shap": 0.0693,
+      "share_pct": 7.05
+    },
+    {
+      "feature": "lon",
+      "label": "Longitude",
+      "mean_abs_shap": 0.0599,
+      "share_pct": 6.09
+    },
+    {
+      "feature": "cases_lag1",
+      "label": "Real Cases (1-Week Lag)",
+      "mean_abs_shap": 0.0329,
+      "share_pct": 3.34
+    },
+    {
+      "feature": "humidity_pct",
+      "label": "Relative Humidity (%)",
+      "mean_abs_shap": 0.0202,
+      "share_pct": 2.06
+    },
+    {
+      "feature": "rain_roll4",
+      "label": "4-Week Cumulative Rainfall",
+      "mean_abs_shap": 0.0199,
+      "share_pct": 2.03
+    },
+    {
+      "feature": "rain_lag4",
+      "label": "Rainfall (4-Week Lag)",
+      "mean_abs_shap": 0.0191,
+      "share_pct": 1.94
+    },
+    {
+      "feature": "rain_lag3",
+      "label": "Rainfall (3-Week Lag)",
+      "mean_abs_shap": 0.0181,
+      "share_pct": 1.84
+    },
+    {
+      "feature": "hum_lag2",
+      "label": "Humidity (2-Week Lag)",
+      "mean_abs_shap": 0.0177,
+      "share_pct": 1.8
+    },
+    {
+      "feature": "temp_lag2",
+      "label": "Temperature (2-Week Lag)",
+      "mean_abs_shap": 0.0177,
+      "share_pct": 1.8
+    },
+    {
+      "feature": "cases_lag2",
+      "label": "Real Cases (2-Week Lag)",
+      "mean_abs_shap": 0.0122,
+      "share_pct": 1.24
+    },
+    {
+      "feature": "temp_mean_c",
+      "label": "Mean Temperature (\u00b0C)",
+      "mean_abs_shap": 0.012,
+      "share_pct": 1.22
+    },
+    {
+      "feature": "hum_lag1",
+      "label": "Humidity (1-Week Lag)",
+      "mean_abs_shap": 0.0117,
+      "share_pct": 1.19
+    },
+    {
+      "feature": "week_cos",
+      "label": "Seasonality (cos)",
+      "mean_abs_shap": 0.0102,
+      "share_pct": 1.04
+    },
+    {
+      "feature": "temp_max_c",
+      "label": "Max Temperature (\u00b0C)",
+      "mean_abs_shap": 0.0101,
+      "share_pct": 1.03
+    },
+    {
+      "feature": "rain_lag2",
+      "label": "Rainfall (2-Week Lag)",
+      "mean_abs_shap": 0.0086,
+      "share_pct": 0.88
+    },
+    {
+      "feature": "rainfall_mm",
+      "label": "Current Week Rainfall (mm)",
+      "mean_abs_shap": 0.0083,
+      "share_pct": 0.85
+    },
+    {
+      "feature": "rain_lag1",
+      "label": "Rainfall (1-Week Lag)",
+      "mean_abs_shap": 0.0078,
+      "share_pct": 0.79
+    },
+    {
+      "feature": "temp_lag1",
+      "label": "Temperature (1-Week Lag)",
+      "mean_abs_shap": 0.0069,
+      "share_pct": 0.7
+    }
+  ],
+  "national_2024_series": [
+    {
+      "week": "2019-01-07",
+      "actual": 12,
+      "predicted": 7,
+      "xgb": 5,
+      "lgbm": 7,
+      "rf": 4,
+      "mlp": 3
+    },
+    {
+      "week": "2019-01-14",
+      "actual": 0,
+      "predicted": 3,
+      "xgb": 3,
+      "lgbm": 3,
+      "rf": 5,
+      "mlp": 2
+    },
+    {
+      "week": "2019-01-21",
+      "actual": 34,
+      "predicted": 17,
+      "xgb": 18,
+      "lgbm": 17,
+      "rf": 25,
+      "mlp": 5
+    },
+    {
+      "week": "2019-01-28",
+      "actual": 0,
+      "predicted": 4,
+      "xgb": 4,
+      "lgbm": 4,
+      "rf": 3,
+      "mlp": 2
+    },
+    {
+      "week": "2019-02-04",
+      "actual": 0,
+      "predicted": 4,
+      "xgb": 4,
+      "lgbm": 4,
+      "rf": 2,
+      "mlp": 2
+    },
+    {
+      "week": "2019-02-11",
+      "actual": 8,
+      "predicted": 4,
+      "xgb": 4,
+      "lgbm": 4,
+      "rf": 9,
+      "mlp": 3
+    },
+    {
+      "week": "2019-02-18",
+      "actual": 0,
+      "predicted": 2,
+      "xgb": 3,
+      "lgbm": 2,
+      "rf": 1,
+      "mlp": 2
+    },
+    {
+      "week": "2019-02-25",
+      "actual": 66,
+      "predicted": 26,
+      "xgb": 26,
+      "lgbm": 26,
+      "rf": 20,
+      "mlp": 24
+    },
+    {
+      "week": "2019-03-04",
+      "actual": 0,
+      "predicted": 3,
+      "xgb": 2,
+      "lgbm": 3,
+      "rf": 2,
+      "mlp": 3
+    },
+    {
+      "week": "2019-03-11",
+      "actual": 0,
+      "predicted": 3,
+      "xgb": 2,
+      "lgbm": 3,
+      "rf": 2,
+      "mlp": 4
+    },
+    {
+      "week": "2019-03-18",
+      "actual": 0,
+      "predicted": 2,
+      "xgb": 2,
+      "lgbm": 2,
+      "rf": 2,
+      "mlp": 2
+    },
+    {
+      "week": "2019-03-25",
+      "actual": 35,
+      "predicted": 11,
+      "xgb": 13,
+      "lgbm": 11,
+      "rf": 12,
+      "mlp": 2
+    },
+    {
+      "week": "2019-04-01",
+      "actual": 18,
+      "predicted": 35,
+      "xgb": 30,
+      "lgbm": 35,
+      "rf": 34,
+      "mlp": 24
+    },
+    {
+      "week": "2019-04-08",
+      "actual": 0,
+      "predicted": 2,
+      "xgb": 2,
+      "lgbm": 2,
+      "rf": 2,
+      "mlp": 3
+    },
+    {
+      "week": "2019-04-15",
+      "actual": 5,
+      "predicted": 18,
+      "xgb": 7,
+      "lgbm": 18,
+      "rf": 2,
+      "mlp": 5
+    },
+    {
+      "week": "2019-04-22",
+      "actual": 7,
+      "predicted": 23,
+      "xgb": 26,
+      "lgbm": 23,
+      "rf": 25,
+      "mlp": 146
+    },
+    {
+      "week": "2019-04-29",
+      "actual": 0,
+      "predicted": 4,
+      "xgb": 3,
+      "lgbm": 4,
+      "rf": 3,
+      "mlp": 4
+    },
+    {
+      "week": "2019-05-06",
+      "actual": 0,
+      "predicted": 2,
+      "xgb": 3,
+      "lgbm": 2,
+      "rf": 3,
+      "mlp": 5
+    },
+    {
+      "week": "2019-05-13",
+      "actual": 37,
+      "predicted": 27,
+      "xgb": 12,
+      "lgbm": 27,
+      "rf": 2,
+      "mlp": 4
+    },
+    {
+      "week": "2019-05-20",
+      "actual": 68,
+      "predicted": 19,
+      "xgb": 21,
+      "lgbm": 19,
+      "rf": 25,
+      "mlp": 9
+    },
+    {
+      "week": "2019-05-27",
+      "actual": 7,
+      "predicted": 20,
+      "xgb": 21,
+      "lgbm": 20,
+      "rf": 10,
+      "mlp": 5
+    },
+    {
+      "week": "2019-06-03",
+      "actual": 226,
+      "predicted": 48,
+      "xgb": 48,
+      "lgbm": 48,
+      "rf": 42,
+      "mlp": 12
+    },
+    {
+      "week": "2019-06-10",
+      "actual": 98,
+      "predicted": 79,
+      "xgb": 87,
+      "lgbm": 79,
+      "rf": 97,
+      "mlp": 45
+    },
+    {
+      "week": "2019-06-17",
+      "actual": 89,
+      "predicted": 55,
+      "xgb": 59,
+      "lgbm": 55,
+      "rf": 72,
+      "mlp": 40
+    },
+    {
+      "week": "2019-06-24",
+      "actual": 105,
+      "predicted": 11,
+      "xgb": 11,
+      "lgbm": 11,
+      "rf": 9,
+      "mlp": 6
+    },
+    {
+      "week": "2019-07-01",
+      "actual": 19,
+      "predicted": 75,
+      "xgb": 84,
+      "lgbm": 75,
+      "rf": 93,
+      "mlp": 114
+    },
+    {
+      "week": "2019-07-08",
+      "actual": 67,
+      "predicted": 90,
+      "xgb": 87,
+      "lgbm": 90,
+      "rf": 87,
+      "mlp": 128
+    },
+    {
+      "week": "2019-07-15",
+      "actual": 93,
+      "predicted": 83,
+      "xgb": 95,
+      "lgbm": 83,
+      "rf": 99,
+      "mlp": 20
+    },
+    {
+      "week": "2019-07-22",
+      "actual": 40,
+      "predicted": 67,
+      "xgb": 76,
+      "lgbm": 67,
+      "rf": 60,
+      "mlp": 67
+    },
+    {
+      "week": "2019-07-29",
+      "actual": 50,
+      "predicted": 54,
+      "xgb": 61,
+      "lgbm": 54,
+      "rf": 63,
+      "mlp": 76
+    },
+    {
+      "week": "2019-08-05",
+      "actual": 86,
+      "predicted": 69,
+      "xgb": 90,
+      "lgbm": 69,
+      "rf": 57,
+      "mlp": 185
+    },
+    {
+      "week": "2019-08-12",
+      "actual": 17,
+      "predicted": 56,
+      "xgb": 87,
+      "lgbm": 56,
+      "rf": 28,
+      "mlp": 13
+    },
+    {
+      "week": "2019-08-19",
+      "actual": 1032,
+      "predicted": 100,
+      "xgb": 117,
+      "lgbm": 100,
+      "rf": 140,
+      "mlp": 31
+    },
+    {
+      "week": "2019-08-26",
+      "actual": 869,
+      "predicted": 148,
+      "xgb": 141,
+      "lgbm": 148,
+      "rf": 186,
+      "mlp": 263
+    },
+    {
+      "week": "2019-09-02",
+      "actual": 182,
+      "predicted": 135,
+      "xgb": 177,
+      "lgbm": 135,
+      "rf": 296,
+      "mlp": 851
+    },
+    {
+      "week": "2019-09-09",
+      "actual": 611,
+      "predicted": 156,
+      "xgb": 122,
+      "lgbm": 156,
+      "rf": 91,
+      "mlp": 19
+    },
+    {
+      "week": "2019-09-16",
+      "actual": 212,
+      "predicted": 105,
+      "xgb": 138,
+      "lgbm": 105,
+      "rf": 100,
+      "mlp": 79
+    },
+    {
+      "week": "2019-09-23",
+      "actual": 151,
+      "predicted": 59,
+      "xgb": 58,
+      "lgbm": 59,
+      "rf": 81,
+      "mlp": 21
+    },
+    {
+      "week": "2019-09-30",
+      "actual": 411,
+      "predicted": 108,
+      "xgb": 107,
+      "lgbm": 108,
+      "rf": 76,
+      "mlp": 43
+    },
+    {
+      "week": "2019-10-07",
+      "actual": 558,
+      "predicted": 123,
+      "xgb": 144,
+      "lgbm": 123,
+      "rf": 121,
+      "mlp": 68
+    },
+    {
+      "week": "2019-10-14",
+      "actual": 219,
+      "predicted": 119,
+      "xgb": 118,
+      "lgbm": 119,
+      "rf": 86,
+      "mlp": 65
+    },
+    {
+      "week": "2019-10-21",
+      "actual": 114,
+      "predicted": 100,
+      "xgb": 109,
+      "lgbm": 100,
+      "rf": 96,
+      "mlp": 50
+    },
+    {
+      "week": "2019-10-28",
+      "actual": 441,
+      "predicted": 84,
+      "xgb": 103,
+      "lgbm": 84,
+      "rf": 93,
+      "mlp": 376
+    },
+    {
+      "week": "2019-11-04",
+      "actual": 195,
+      "predicted": 57,
+      "xgb": 62,
+      "lgbm": 57,
+      "rf": 51,
+      "mlp": 69
+    },
+    {
+      "week": "2019-11-11",
+      "actual": 71,
+      "predicted": 68,
+      "xgb": 90,
+      "lgbm": 68,
+      "rf": 96,
+      "mlp": 74
+    },
+    {
+      "week": "2019-11-18",
+      "actual": 514,
+      "predicted": 107,
+      "xgb": 98,
+      "lgbm": 107,
+      "rf": 60,
+      "mlp": 22
+    },
+    {
+      "week": "2019-11-25",
+      "actual": 76,
+      "predicted": 33,
+      "xgb": 34,
+      "lgbm": 33,
+      "rf": 49,
+      "mlp": 40
+    },
+    {
+      "week": "2019-12-02",
+      "actual": 129,
+      "predicted": 53,
+      "xgb": 55,
+      "lgbm": 53,
+      "rf": 71,
+      "mlp": 120
+    },
+    {
+      "week": "2019-12-09",
+      "actual": 42,
+      "predicted": 22,
+      "xgb": 18,
+      "lgbm": 22,
+      "rf": 29,
+      "mlp": 27
+    },
+    {
+      "week": "2019-12-16",
+      "actual": 63,
+      "predicted": 39,
+      "xgb": 34,
+      "lgbm": 39,
+      "rf": 21,
+      "mlp": 4
+    },
+    {
+      "week": "2019-12-23",
+      "actual": 0,
+      "predicted": 9,
+      "xgb": 8,
+      "lgbm": 9,
+      "rf": 13,
+      "mlp": 6
+    },
+    {
+      "week": "2019-12-30",
+      "actual": 48,
+      "predicted": 41,
+      "xgb": 35,
+      "lgbm": 41,
+      "rf": 26,
+      "mlp": 8
+    },
+    {
+      "week": "2020-01-06",
+      "actual": 0,
+      "predicted": 7,
+      "xgb": 6,
+      "lgbm": 7,
+      "rf": 11,
+      "mlp": 7
+    },
+    {
+      "week": "2020-01-13",
+      "actual": 48,
+      "predicted": 12,
+      "xgb": 13,
+      "lgbm": 12,
+      "rf": 21,
+      "mlp": 6
+    },
+    {
+      "week": "2020-01-20",
+      "actual": 17,
+      "predicted": 21,
+      "xgb": 23,
+      "lgbm": 21,
+      "rf": 5,
+      "mlp": 5
+    },
+    {
+      "week": "2020-01-27",
+      "actual": 12,
+      "predicted": 5,
+      "xgb": 6,
+      "lgbm": 5,
+      "rf": 3,
+      "mlp": 3
+    },
+    {
+      "week": "2020-02-03",
+      "actual": 0,
+      "predicted": 2,
+      "xgb": 3,
+      "lgbm": 2,
+      "rf": 2,
+      "mlp": 4
+    },
+    {
+      "week": "2020-02-10",
+      "actual": 0,
+      "predicted": 2,
+      "xgb": 3,
+      "lgbm": 2,
+      "rf": 2,
+      "mlp": 3
+    },
+    {
+      "week": "2020-02-17",
+      "actual": 0,
+      "predicted": 2,
+      "xgb": 2,
+      "lgbm": 2,
+      "rf": 1,
+      "mlp": 3
+    },
+    {
+      "week": "2020-02-24",
+      "actual": 0,
+      "predicted": 2,
+      "xgb": 2,
+      "lgbm": 2,
+      "rf": 2,
+      "mlp": 3
+    },
+    {
+      "week": "2020-03-02",
+      "actual": 0,
+      "predicted": 2,
+      "xgb": 2,
+      "lgbm": 2,
+      "rf": 1,
+      "mlp": 3
+    },
+    {
+      "week": "2020-03-09",
+      "actual": 0,
+      "predicted": 2,
+      "xgb": 2,
+      "lgbm": 2,
+      "rf": 1,
+      "mlp": 3
+    },
+    {
+      "week": "2020-03-16",
+      "actual": 15,
+      "predicted": 12,
+      "xgb": 14,
+      "lgbm": 12,
+      "rf": 22,
+      "mlp": 7
+    },
+    {
+      "week": "2020-03-23",
+      "actual": 0,
+      "predicted": 3,
+      "xgb": 2,
+      "lgbm": 3,
+      "rf": 2,
+      "mlp": 4
+    },
+    {
+      "week": "2020-03-30",
+      "actual": 0,
+      "predicted": 2,
+      "xgb": 2,
+      "lgbm": 2,
+      "rf": 2,
+      "mlp": 3
+    },
+    {
+      "week": "2020-04-06",
+      "actual": 0,
+      "predicted": 2,
+      "xgb": 2,
+      "lgbm": 2,
+      "rf": 2,
+      "mlp": 3
+    },
+    {
+      "week": "2020-04-13",
+      "actual": 0,
+      "predicted": 3,
+      "xgb": 2,
+      "lgbm": 3,
+      "rf": 2,
+      "mlp": 3
+    },
+    {
+      "week": "2020-04-20",
+      "actual": 17,
+      "predicted": 10,
+      "xgb": 13,
+      "lgbm": 10,
+      "rf": 27,
+      "mlp": 5
+    },
+    {
+      "week": "2020-04-27",
+      "actual": 12,
+      "predicted": 25,
+      "xgb": 22,
+      "lgbm": 25,
+      "rf": 28,
+      "mlp": 3
+    },
+    {
+      "week": "2020-05-04",
+      "actual": 191,
+      "predicted": 44,
+      "xgb": 30,
+      "lgbm": 44,
+      "rf": 20,
+      "mlp": 4
+    },
+    {
+      "week": "2020-05-11",
+      "actual": 0,
+      "predicted": 9,
+      "xgb": 9,
+      "lgbm": 9,
+      "rf": 6,
+      "mlp": 10
+    },
+    {
+      "week": "2020-05-18",
+      "actual": 11,
+      "predicted": 8,
+      "xgb": 10,
+      "lgbm": 8,
+      "rf": 8,
+      "mlp": 7
+    },
+    {
+      "week": "2020-05-25",
+      "actual": 0,
+      "predicted": 7,
+      "xgb": 7,
+      "lgbm": 7,
+      "rf": 6,
+      "mlp": 8
+    },
+    {
+      "week": "2020-06-01",
+      "actual": 57,
+      "predicted": 11,
+      "xgb": 17,
+      "lgbm": 11,
+      "rf": 18,
+      "mlp": 12
+    },
+    {
+      "week": "2020-06-08",
+      "actual": 20,
+      "predicted": 13,
+      "xgb": 13,
+      "lgbm": 13,
+      "rf": 4,
+      "mlp": 11
+    },
+    {
+      "week": "2020-06-15",
+      "actual": 298,
+      "predicted": 12,
+      "xgb": 13,
+      "lgbm": 12,
+      "rf": 17,
+      "mlp": 9
+    },
+    {
+      "week": "2020-06-22",
+      "actual": 33,
+      "predicted": 10,
+      "xgb": 5,
+      "lgbm": 10,
+      "rf": 17,
+      "mlp": 8
+    },
+    {
+      "week": "2020-06-29",
+      "actual": 0,
+      "predicted": 9,
+      "xgb": 7,
+      "lgbm": 9,
+      "rf": 8,
+      "mlp": 8
+    },
+    {
+      "week": "2020-07-06",
+      "actual": 0,
+      "predicted": 8,
+      "xgb": 6,
+      "lgbm": 8,
+      "rf": 8,
+      "mlp": 7
+    },
+    {
+      "week": "2020-07-13",
+      "actual": 0,
+      "predicted": 9,
+      "xgb": 8,
+      "lgbm": 9,
+      "rf": 10,
+      "mlp": 6
+    },
+    {
+      "week": "2020-07-20",
+      "actual": 0,
+      "predicted": 8,
+      "xgb": 6,
+      "lgbm": 8,
+      "rf": 6,
+      "mlp": 5
+    },
+    {
+      "week": "2020-07-27",
+      "actual": 35,
+      "predicted": 8,
+      "xgb": 6,
+      "lgbm": 8,
+      "rf": 6,
+      "mlp": 4
+    },
+    {
+      "week": "2020-08-03",
+      "actual": 0,
+      "predicted": 8,
+      "xgb": 5,
+      "lgbm": 8,
+      "rf": 14,
+      "mlp": 10
+    },
+    {
+      "week": "2020-08-10",
+      "actual": 0,
+      "predicted": 9,
+      "xgb": 9,
+      "lgbm": 9,
+      "rf": 10,
+      "mlp": 7
+    },
+    {
+      "week": "2020-08-17",
+      "actual": 0,
+      "predicted": 11,
+      "xgb": 12,
+      "lgbm": 11,
+      "rf": 15,
+      "mlp": 5
+    },
+    {
+      "week": "2020-08-24",
+      "actual": 25,
+      "predicted": 15,
+      "xgb": 15,
+      "lgbm": 15,
+      "rf": 10,
+      "mlp": 7
+    },
+    {
+      "week": "2020-08-31",
+      "actual": 6,
+      "predicted": 35,
+      "xgb": 38,
+      "lgbm": 35,
+      "rf": 42,
+      "mlp": 41
+    },
+    {
+      "week": "2020-09-07",
+      "actual": 0,
+      "predicted": 15,
+      "xgb": 12,
+      "lgbm": 15,
+      "rf": 15,
+      "mlp": 14
+    },
+    {
+      "week": "2020-09-14",
+      "actual": 0,
+      "predicted": 15,
+      "xgb": 11,
+      "lgbm": 15,
+      "rf": 18,
+      "mlp": 12
+    },
+    {
+      "week": "2020-09-21",
+      "actual": 0,
+      "predicted": 12,
+      "xgb": 11,
+      "lgbm": 12,
+      "rf": 18,
+      "mlp": 8
+    },
+    {
+      "week": "2020-09-28",
+      "actual": 5,
+      "predicted": 23,
+      "xgb": 28,
+      "lgbm": 23,
+      "rf": 23,
+      "mlp": 25
+    },
+    {
+      "week": "2020-10-05",
+      "actual": 5,
+      "predicted": 14,
+      "xgb": 12,
+      "lgbm": 14,
+      "rf": 12,
+      "mlp": 11
+    },
+    {
+      "week": "2020-10-12",
+      "actual": 0,
+      "predicted": 15,
+      "xgb": 12,
+      "lgbm": 15,
+      "rf": 12,
+      "mlp": 17
+    },
+    {
+      "week": "2020-10-19",
+      "actual": 21,
+      "predicted": 10,
+      "xgb": 10,
+      "lgbm": 10,
+      "rf": 12,
+      "mlp": 17
+    },
+    {
+      "week": "2020-10-26",
+      "actual": 8,
+      "predicted": 13,
+      "xgb": 12,
+      "lgbm": 13,
+      "rf": 15,
+      "mlp": 11
+    },
+    {
+      "week": "2020-11-02",
+      "actual": 22,
+      "predicted": 14,
+      "xgb": 11,
+      "lgbm": 14,
+      "rf": 11,
+      "mlp": 8
+    },
+    {
+      "week": "2020-11-09",
+      "actual": 26,
+      "predicted": 18,
+      "xgb": 15,
+      "lgbm": 18,
+      "rf": 17,
+      "mlp": 20
+    },
+    {
+      "week": "2020-11-16",
+      "actual": 0,
+      "predicted": 7,
+      "xgb": 6,
+      "lgbm": 7,
+      "rf": 6,
+      "mlp": 7
+    },
+    {
+      "week": "2020-11-23",
+      "actual": 66,
+      "predicted": 20,
+      "xgb": 27,
+      "lgbm": 20,
+      "rf": 29,
+      "mlp": 17
+    },
+    {
+      "week": "2020-11-30",
+      "actual": 85,
+      "predicted": 18,
+      "xgb": 13,
+      "lgbm": 18,
+      "rf": 11,
+      "mlp": 6
+    },
+    {
+      "week": "2020-12-07",
+      "actual": 0,
+      "predicted": 11,
+      "xgb": 10,
+      "lgbm": 11,
+      "rf": 18,
+      "mlp": 15
+    },
+    {
+      "week": "2020-12-14",
+      "actual": 29,
+      "predicted": 11,
+      "xgb": 8,
+      "lgbm": 11,
+      "rf": 25,
+      "mlp": 8
+    },
+    {
+      "week": "2020-12-21",
+      "actual": 8,
+      "predicted": 13,
+      "xgb": 9,
+      "lgbm": 13,
+      "rf": 15,
+      "mlp": 5
+    },
+    {
+      "week": "2020-12-28",
+      "actual": 8,
+      "predicted": 20,
+      "xgb": 15,
+      "lgbm": 20,
+      "rf": 17,
+      "mlp": 10
+    },
+    {
+      "week": "2021-01-04",
+      "actual": 0,
+      "predicted": 4,
+      "xgb": 3,
+      "lgbm": 4,
+      "rf": 3,
+      "mlp": 8
+    },
+    {
+      "week": "2021-01-11",
+      "actual": 6,
+      "predicted": 17,
+      "xgb": 27,
+      "lgbm": 17,
+      "rf": 11,
+      "mlp": 18
+    },
+    {
+      "week": "2021-01-18",
+      "actual": 0,
+      "predicted": 3,
+      "xgb": 3,
+      "lgbm": 3,
+      "rf": 3,
+      "mlp": 5
+    },
+    {
+      "week": "2021-01-25",
+      "actual": 20,
+      "predicted": 3,
+      "xgb": 3,
+      "lgbm": 3,
+      "rf": 4,
+      "mlp": 3
+    },
+    {
+      "week": "2021-02-01",
+      "actual": 0,
+      "predicted": 5,
+      "xgb": 5,
+      "lgbm": 5,
+      "rf": 5,
+      "mlp": 3
+    },
+    {
+      "week": "2021-02-08",
+      "actual": 3,
+      "predicted": 3,
+      "xgb": 3,
+      "lgbm": 3,
+      "rf": 4,
+      "mlp": 2
+    },
+    {
+      "week": "2021-02-15",
+      "actual": 19,
+      "predicted": 8,
+      "xgb": 9,
+      "lgbm": 8,
+      "rf": 30,
+      "mlp": 16
+    },
+    {
+      "week": "2021-02-22",
+      "actual": 11,
+      "predicted": 6,
+      "xgb": 9,
+      "lgbm": 6,
+      "rf": 13,
+      "mlp": 3
+    },
+    {
+      "week": "2021-03-01",
+      "actual": 11,
+      "predicted": 5,
+      "xgb": 8,
+      "lgbm": 5,
+      "rf": 7,
+      "mlp": 3
+    },
+    {
+      "week": "2021-03-08",
+      "actual": 0,
+      "predicted": 3,
+      "xgb": 4,
+      "lgbm": 3,
+      "rf": 3,
+      "mlp": 3
+    },
+    {
+      "week": "2021-03-15",
+      "actual": 0,
+      "predicted": 3,
+      "xgb": 4,
+      "lgbm": 3,
+      "rf": 3,
+      "mlp": 3
+    },
+    {
+      "week": "2021-03-22",
+      "actual": 0,
+      "predicted": 3,
+      "xgb": 3,
+      "lgbm": 3,
+      "rf": 2,
+      "mlp": 2
+    },
+    {
+      "week": "2021-03-29",
+      "actual": 0,
+      "predicted": 2,
+      "xgb": 2,
+      "lgbm": 2,
+      "rf": 4,
+      "mlp": 3
+    },
+    {
+      "week": "2021-04-05",
+      "actual": 7,
+      "predicted": 7,
+      "xgb": 7,
+      "lgbm": 7,
+      "rf": 12,
+      "mlp": 2
+    },
+    {
+      "week": "2021-04-12",
+      "actual": 0,
+      "predicted": 3,
+      "xgb": 3,
+      "lgbm": 3,
+      "rf": 3,
+      "mlp": 4
+    },
+    {
+      "week": "2021-04-19",
+      "actual": 57,
+      "predicted": 39,
+      "xgb": 38,
+      "lgbm": 39,
+      "rf": 33,
+      "mlp": 45
+    },
+    {
+      "week": "2021-04-26",
+      "actual": 0,
+      "predicted": 5,
+      "xgb": 5,
+      "lgbm": 5,
+      "rf": 2,
+      "mlp": 7
+    },
+    {
+      "week": "2021-05-03",
+      "actual": 0,
+      "predicted": 4,
+      "xgb": 5,
+      "lgbm": 4,
+      "rf": 3,
+      "mlp": 8
+    },
+    {
+      "week": "2021-05-10",
+      "actual": 94,
+      "predicted": 11,
+      "xgb": 12,
+      "lgbm": 11,
+      "rf": 14,
+      "mlp": 6
+    },
+    {
+      "week": "2021-05-17",
+      "actual": 71,
+      "predicted": 22,
+      "xgb": 34,
+      "lgbm": 22,
+      "rf": 13,
+      "mlp": 8
+    },
+    {
+      "week": "2021-05-24",
+      "actual": 64,
+      "predicted": 11,
+      "xgb": 9,
+      "lgbm": 11,
+      "rf": 9,
+      "mlp": 10
+    },
+    {
+      "week": "2021-05-31",
+      "actual": 44,
+      "predicted": 39,
+      "xgb": 62,
+      "lgbm": 39,
+      "rf": 29,
+      "mlp": 6
+    },
+    {
+      "week": "2021-06-07",
+      "actual": 79,
+      "predicted": 80,
+      "xgb": 64,
+      "lgbm": 80,
+      "rf": 19,
+      "mlp": 10
+    },
+    {
+      "week": "2021-06-14",
+      "actual": 24,
+      "predicted": 10,
+      "xgb": 12,
+      "lgbm": 10,
+      "rf": 15,
+      "mlp": 10
+    },
+    {
+      "week": "2021-06-21",
+      "actual": 112,
+      "predicted": 26,
+      "xgb": 20,
+      "lgbm": 26,
+      "rf": 23,
+      "mlp": 13
+    },
+    {
+      "week": "2021-06-28",
+      "actual": 28,
+      "predicted": 21,
+      "xgb": 22,
+      "lgbm": 21,
+      "rf": 24,
+      "mlp": 6
+    },
+    {
+      "week": "2021-07-05",
+      "actual": 5,
+      "predicted": 52,
+      "xgb": 52,
+      "lgbm": 52,
+      "rf": 51,
+      "mlp": 26
+    },
+    {
+      "week": "2021-07-12",
+      "actual": 5,
+      "predicted": 7,
+      "xgb": 8,
+      "lgbm": 7,
+      "rf": 11,
+      "mlp": 9
+    },
+    {
+      "week": "2021-07-19",
+      "actual": 73,
+      "predicted": 57,
+      "xgb": 49,
+      "lgbm": 57,
+      "rf": 51,
+      "mlp": 24
+    },
+    {
+      "week": "2021-07-26",
+      "actual": 11,
+      "predicted": 52,
+      "xgb": 38,
+      "lgbm": 52,
+      "rf": 45,
+      "mlp": 21
+    },
+    {
+      "week": "2021-08-02",
+      "actual": 51,
+      "predicted": 37,
+      "xgb": 44,
+      "lgbm": 37,
+      "rf": 58,
+      "mlp": 9
+    },
+    {
+      "week": "2021-08-09",
+      "actual": 40,
+      "predicted": 10,
+      "xgb": 7,
+      "lgbm": 10,
+      "rf": 8,
+      "mlp": 9
+    },
+    {
+      "week": "2021-08-16",
+      "actual": 5,
+      "predicted": 53,
+      "xgb": 42,
+      "lgbm": 53,
+      "rf": 42,
+      "mlp": 43
+    },
+    {
+      "week": "2021-08-23",
+      "actual": 259,
+      "predicted": 44,
+      "xgb": 47,
+      "lgbm": 44,
+      "rf": 44,
+      "mlp": 14
+    },
+    {
+      "week": "2021-08-30",
+      "actual": 5794,
+      "predicted": 46,
+      "xgb": 44,
+      "lgbm": 46,
+      "rf": 33,
+      "mlp": 14
+    },
+    {
+      "week": "2021-09-06",
+      "actual": 205,
+      "predicted": 197,
+      "xgb": 167,
+      "lgbm": 197,
+      "rf": 148,
+      "mlp": 165
+    },
+    {
+      "week": "2021-09-13",
+      "actual": 30,
+      "predicted": 79,
+      "xgb": 66,
+      "lgbm": 79,
+      "rf": 41,
+      "mlp": 9
+    },
+    {
+      "week": "2021-09-20",
+      "actual": 216,
+      "predicted": 58,
+      "xgb": 40,
+      "lgbm": 58,
+      "rf": 44,
+      "mlp": 79
+    },
+    {
+      "week": "2021-09-27",
+      "actual": 584,
+      "predicted": 62,
+      "xgb": 46,
+      "lgbm": 62,
+      "rf": 59,
+      "mlp": 236
+    },
+    {
+      "week": "2021-10-04",
+      "actual": 112,
+      "predicted": 81,
+      "xgb": 83,
+      "lgbm": 81,
+      "rf": 70,
+      "mlp": 32
+    },
+    {
+      "week": "2021-10-11",
+      "actual": 190,
+      "predicted": 59,
+      "xgb": 77,
+      "lgbm": 59,
+      "rf": 56,
+      "mlp": 46
+    },
+    {
+      "week": "2021-10-18",
+      "actual": 212,
+      "predicted": 141,
+      "xgb": 167,
+      "lgbm": 141,
+      "rf": 75,
+      "mlp": 37
+    },
+    {
+      "week": "2021-10-25",
+      "actual": 17,
+      "predicted": 64,
+      "xgb": 77,
+      "lgbm": 64,
+      "rf": 52,
+      "mlp": 27
+    },
+    {
+      "week": "2021-11-01",
+      "actual": 6,
+      "predicted": 42,
+      "xgb": 46,
+      "lgbm": 42,
+      "rf": 88,
+      "mlp": 14
+    },
+    {
+      "week": "2021-11-08",
+      "actual": 304,
+      "predicted": 13,
+      "xgb": 15,
+      "lgbm": 13,
+      "rf": 17,
+      "mlp": 12
+    },
+    {
+      "week": "2021-11-15",
+      "actual": 43,
+      "predicted": 34,
+      "xgb": 29,
+      "lgbm": 34,
+      "rf": 44,
+      "mlp": 13
+    },
+    {
+      "week": "2021-11-22",
+      "actual": 10,
+      "predicted": 22,
+      "xgb": 23,
+      "lgbm": 22,
+      "rf": 27,
+      "mlp": 22
+    },
+    {
+      "week": "2021-11-29",
+      "actual": 0,
+      "predicted": 12,
+      "xgb": 9,
+      "lgbm": 12,
+      "rf": 8,
+      "mlp": 7
+    },
+    {
+      "week": "2021-12-06",
+      "actual": 0,
+      "predicted": 7,
+      "xgb": 6,
+      "lgbm": 7,
+      "rf": 5,
+      "mlp": 4
+    },
+    {
+      "week": "2021-12-13",
+      "actual": 13,
+      "predicted": 6,
+      "xgb": 6,
+      "lgbm": 6,
+      "rf": 5,
+      "mlp": 4
+    },
+    {
+      "week": "2021-12-20",
+      "actual": 9,
+      "predicted": 8,
+      "xgb": 7,
+      "lgbm": 8,
+      "rf": 6,
+      "mlp": 6
+    },
+    {
+      "week": "2021-12-27",
+      "actual": 0,
+      "predicted": 3,
+      "xgb": 3,
+      "lgbm": 3,
+      "rf": 5,
+      "mlp": 3
+    },
+    {
+      "week": "2022-01-03",
+      "actual": 0,
+      "predicted": 3,
+      "xgb": 2,
+      "lgbm": 3,
+      "rf": 3,
+      "mlp": 4
+    },
+    {
+      "week": "2022-01-10",
+      "actual": 0,
+      "predicted": 3,
+      "xgb": 2,
+      "lgbm": 3,
+      "rf": 3,
+      "mlp": 4
+    },
+    {
+      "week": "2022-01-17",
+      "actual": 0,
+      "predicted": 3,
+      "xgb": 2,
+      "lgbm": 3,
+      "rf": 3,
+      "mlp": 3
+    },
+    {
+      "week": "2022-01-24",
+      "actual": 0,
+      "predicted": 3,
+      "xgb": 2,
+      "lgbm": 3,
+      "rf": 3,
+      "mlp": 3
+    },
+    {
+      "week": "2022-01-31",
+      "actual": 0,
+      "predicted": 3,
+      "xgb": 3,
+      "lgbm": 3,
+      "rf": 2,
+      "mlp": 3
+    },
+    {
+      "week": "2022-02-07",
+      "actual": 0,
+      "predicted": 3,
+      "xgb": 2,
+      "lgbm": 3,
+      "rf": 2,
+      "mlp": 3
+    },
+    {
+      "week": "2022-02-14",
+      "actual": 0,
+      "predicted": 2,
+      "xgb": 2,
+      "lgbm": 2,
+      "rf": 2,
+      "mlp": 3
+    },
+    {
+      "week": "2022-02-21",
+      "actual": 0,
+      "predicted": 2,
+      "xgb": 2,
+      "lgbm": 2,
+      "rf": 1,
+      "mlp": 2
+    },
+    {
+      "week": "2022-02-28",
+      "actual": 0,
+      "predicted": 2,
+      "xgb": 2,
+      "lgbm": 2,
+      "rf": 1,
+      "mlp": 3
+    },
+    {
+      "week": "2022-03-07",
+      "actual": 38,
+      "predicted": 50,
+      "xgb": 44,
+      "lgbm": 50,
+      "rf": 34,
+      "mlp": 37
+    },
+    {
+      "week": "2022-03-14",
+      "actual": 0,
+      "predicted": 4,
+      "xgb": 2,
+      "lgbm": 4,
+      "rf": 2,
+      "mlp": 3
+    },
+    {
+      "week": "2022-03-21",
+      "actual": 11,
+      "predicted": 3,
+      "xgb": 2,
+      "lgbm": 3,
+      "rf": 2,
+      "mlp": 3
+    },
+    {
+      "week": "2022-03-28",
+      "actual": 23,
+      "predicted": 11,
+      "xgb": 10,
+      "lgbm": 11,
+      "rf": 19,
+      "mlp": 14
+    },
+    {
+      "week": "2022-04-04",
+      "actual": 0,
+      "predicted": 5,
+      "xgb": 4,
+      "lgbm": 5,
+      "rf": 3,
+      "mlp": 5
+    },
+    {
+      "week": "2022-04-11",
+      "actual": 18,
+      "predicted": 14,
+      "xgb": 13,
+      "lgbm": 14,
+      "rf": 6,
+      "mlp": 5
+    },
+    {
+      "week": "2022-04-18",
+      "actual": 0,
+      "predicted": 4,
+      "xgb": 4,
+      "lgbm": 4,
+      "rf": 2,
+      "mlp": 5
+    },
+    {
+      "week": "2022-04-25",
+      "actual": 16,
+      "predicted": 19,
+      "xgb": 16,
+      "lgbm": 19,
+      "rf": 18,
+      "mlp": 8
+    },
+    {
+      "week": "2022-05-02",
+      "actual": 4,
+      "predicted": 5,
+      "xgb": 4,
+      "lgbm": 5,
+      "rf": 3,
+      "mlp": 4
+    },
+    {
+      "week": "2022-05-09",
+      "actual": 281,
+      "predicted": 27,
+      "xgb": 28,
+      "lgbm": 27,
+      "rf": 30,
+      "mlp": 63
+    },
+    {
+      "week": "2022-05-16",
+      "actual": 47,
+      "predicted": 16,
+      "xgb": 17,
+      "lgbm": 16,
+      "rf": 23,
+      "mlp": 13
+    },
+    {
+      "week": "2022-05-23",
+      "actual": 110,
+      "predicted": 56,
+      "xgb": 58,
+      "lgbm": 56,
+      "rf": 30,
+      "mlp": 9
+    },
+    {
+      "week": "2022-05-30",
+      "actual": 0,
+      "predicted": 14,
+      "xgb": 14,
+      "lgbm": 14,
+      "rf": 14,
+      "mlp": 14
+    },
+    {
+      "week": "2022-06-06",
+      "actual": 90,
+      "predicted": 64,
+      "xgb": 102,
+      "lgbm": 64,
+      "rf": 61,
+      "mlp": 14
+    },
+    {
+      "week": "2022-06-13",
+      "actual": 62,
+      "predicted": 25,
+      "xgb": 24,
+      "lgbm": 25,
+      "rf": 27,
+      "mlp": 7
+    },
+    {
+      "week": "2022-06-20",
+      "actual": 0,
+      "predicted": 10,
+      "xgb": 8,
+      "lgbm": 10,
+      "rf": 10,
+      "mlp": 9
+    },
+    {
+      "week": "2022-06-27",
+      "actual": 0,
+      "predicted": 6,
+      "xgb": 5,
+      "lgbm": 6,
+      "rf": 8,
+      "mlp": 7
+    },
+    {
+      "week": "2022-07-04",
+      "actual": 0,
+      "predicted": 5,
+      "xgb": 7,
+      "lgbm": 5,
+      "rf": 14,
+      "mlp": 7
+    },
+    {
+      "week": "2022-07-11",
+      "actual": 0,
+      "predicted": 9,
+      "xgb": 9,
+      "lgbm": 9,
+      "rf": 27,
+      "mlp": 8
+    },
+    {
+      "week": "2022-07-18",
+      "actual": 0,
+      "predicted": 6,
+      "xgb": 6,
+      "lgbm": 6,
+      "rf": 6,
+      "mlp": 5
+    },
+    {
+      "week": "2022-07-25",
+      "actual": 0,
+      "predicted": 7,
+      "xgb": 7,
+      "lgbm": 7,
+      "rf": 6,
+      "mlp": 4
+    },
+    {
+      "week": "2022-08-01",
+      "actual": 0,
+      "predicted": 6,
+      "xgb": 5,
+      "lgbm": 6,
+      "rf": 4,
+      "mlp": 7
+    },
+    {
+      "week": "2022-08-08",
+      "actual": 0,
+      "predicted": 6,
+      "xgb": 4,
+      "lgbm": 6,
+      "rf": 4,
+      "mlp": 6
+    },
+    {
+      "week": "2022-08-15",
+      "actual": 0,
+      "predicted": 7,
+      "xgb": 6,
+      "lgbm": 7,
+      "rf": 8,
+      "mlp": 6
+    },
+    {
+      "week": "2022-08-22",
+      "actual": 0,
+      "predicted": 10,
+      "xgb": 8,
+      "lgbm": 10,
+      "rf": 11,
+      "mlp": 7
+    },
+    {
+      "week": "2022-08-29",
+      "actual": 0,
+      "predicted": 10,
+      "xgb": 8,
+      "lgbm": 10,
+      "rf": 9,
+      "mlp": 9
+    },
+    {
+      "week": "2022-09-05",
+      "actual": 0,
+      "predicted": 11,
+      "xgb": 8,
+      "lgbm": 11,
+      "rf": 11,
+      "mlp": 11
+    },
+    {
+      "week": "2022-09-12",
+      "actual": 0,
+      "predicted": 10,
+      "xgb": 8,
+      "lgbm": 10,
+      "rf": 8,
+      "mlp": 8
+    },
+    {
+      "week": "2022-09-19",
+      "actual": 0,
+      "predicted": 10,
+      "xgb": 11,
+      "lgbm": 10,
+      "rf": 11,
+      "mlp": 11
+    },
+    {
+      "week": "2022-09-26",
+      "actual": 0,
+      "predicted": 10,
+      "xgb": 8,
+      "lgbm": 10,
+      "rf": 10,
+      "mlp": 12
+    },
+    {
+      "week": "2022-10-03",
+      "actual": 0,
+      "predicted": 11,
+      "xgb": 10,
+      "lgbm": 11,
+      "rf": 10,
+      "mlp": 16
+    },
+    {
+      "week": "2022-10-10",
+      "actual": 0,
+      "predicted": 11,
+      "xgb": 10,
+      "lgbm": 11,
+      "rf": 14,
+      "mlp": 14
+    },
+    {
+      "week": "2022-10-17",
+      "actual": 0,
+      "predicted": 11,
+      "xgb": 11,
+      "lgbm": 11,
+      "rf": 11,
+      "mlp": 10
+    },
+    {
+      "week": "2022-10-24",
+      "actual": 0,
+      "predicted": 12,
+      "xgb": 11,
+      "lgbm": 12,
+      "rf": 21,
+      "mlp": 7
+    },
+    {
+      "week": "2022-10-31",
+      "actual": 0,
+      "predicted": 12,
+      "xgb": 11,
+      "lgbm": 12,
+      "rf": 24,
+      "mlp": 8
+    },
+    {
+      "week": "2022-11-07",
+      "actual": 0,
+      "predicted": 7,
+      "xgb": 7,
+      "lgbm": 7,
+      "rf": 10,
+      "mlp": 10
+    },
+    {
+      "week": "2022-11-14",
+      "actual": 0,
+      "predicted": 6,
+      "xgb": 5,
+      "lgbm": 6,
+      "rf": 4,
+      "mlp": 10
+    },
+    {
+      "week": "2022-11-21",
+      "actual": 0,
+      "predicted": 5,
+      "xgb": 4,
+      "lgbm": 5,
+      "rf": 4,
+      "mlp": 7
+    },
+    {
+      "week": "2022-11-28",
+      "actual": 0,
+      "predicted": 6,
+      "xgb": 5,
+      "lgbm": 6,
+      "rf": 3,
+      "mlp": 8
+    },
+    {
+      "week": "2022-12-05",
+      "actual": 0,
+      "predicted": 3,
+      "xgb": 3,
+      "lgbm": 3,
+      "rf": 3,
+      "mlp": 6
+    },
+    {
+      "week": "2022-12-12",
+      "actual": 0,
+      "predicted": 3,
+      "xgb": 3,
+      "lgbm": 3,
+      "rf": 3,
+      "mlp": 6
+    },
+    {
+      "week": "2022-12-19",
+      "actual": 0,
+      "predicted": 3,
+      "xgb": 2,
+      "lgbm": 3,
+      "rf": 4,
+      "mlp": 6
+    },
+    {
+      "week": "2022-12-26",
+      "actual": 0,
+      "predicted": 3,
+      "xgb": 3,
+      "lgbm": 3,
+      "rf": 7,
+      "mlp": 3
+    }
+  ],
+  "state_accuracy_2024": [
+    {
+      "state_code": "UP",
+      "state": "Uttar Pradesh",
+      "total_actual_2024": 7404,
+      "total_predicted_2024": 508,
+      "mae": 35.54,
+      "rmse": 400.78,
+      "r2": 0.0023,
+      "roc_auc": 0.9128,
+      "log_corr": 0.7256,
+      "smape_pct": 91.28
+    },
+    {
+      "state_code": "WB",
+      "state": "West Bengal",
+      "total_actual_2024": 2097,
+      "total_predicted_2024": 303,
+      "mae": 10.56,
+      "rmse": 73.76,
+      "r2": 0.0507,
+      "roc_auc": 0.8813,
+      "log_corr": 0.4918,
+      "smape_pct": 88.13
+    },
+    {
+      "state_code": "MH",
+      "state": "Maharashtra",
+      "total_actual_2024": 1985,
+      "total_predicted_2024": 1471,
+      "mae": 7.97,
+      "rmse": 23.01,
+      "r2": 0.3053,
+      "roc_auc": 0.9341,
+      "log_corr": 0.8013,
+      "smape_pct": 93.41
+    },
+    {
+      "state_code": "KL",
+      "state": "Kerala",
+      "total_actual_2024": 1441,
+      "total_predicted_2024": 664,
+      "mae": 5.65,
+      "rmse": 23.56,
+      "r2": 0.1679,
+      "roc_auc": 0.9569,
+      "log_corr": 0.7996,
+      "smape_pct": 95.69
+    },
+    {
+      "state_code": "KA",
+      "state": "Karnataka",
+      "total_actual_2024": 1124,
+      "total_predicted_2024": 762,
+      "mae": 4.78,
+      "rmse": 13.66,
+      "r2": 0.2761,
+      "roc_auc": 0.9533,
+      "log_corr": 0.7927,
+      "smape_pct": 95.33
+    },
+    {
+      "state_code": "JK",
+      "state": "Jammu & Kashmir",
+      "total_actual_2024": 885,
+      "total_predicted_2024": 73,
+      "mae": 4.56,
+      "rmse": 42.52,
+      "r2": -0.003,
+      "roc_auc": 0.9187,
+      "log_corr": 0.1882,
+      "smape_pct": 91.87
+    },
+    {
+      "state_code": "UK",
+      "state": "Uttarakhand",
+      "total_actual_2024": 692,
+      "total_predicted_2024": 54,
+      "mae": 3.56,
+      "rmse": 36.06,
+      "r2": -0.0023,
+      "roc_auc": 0.8652,
+      "log_corr": 0.1715,
+      "smape_pct": 86.52
+    },
+    {
+      "state_code": "TN",
+      "state": "Tamil Nadu",
+      "total_actual_2024": 658,
+      "total_predicted_2024": 447,
+      "mae": 2.98,
+      "rmse": 8.9,
+      "r2": 0.2975,
+      "roc_auc": 0.8549,
+      "log_corr": 0.7282,
+      "smape_pct": 85.49
+    },
+    {
+      "state_code": "TS",
+      "state": "Telangana",
+      "total_actual_2024": 448,
+      "total_predicted_2024": 115,
+      "mae": 2.15,
+      "rmse": 10.41,
+      "r2": 0.0435,
+      "roc_auc": 0.8797,
+      "log_corr": 0.5305,
+      "smape_pct": 87.97
+    },
+    {
+      "state_code": "PY",
+      "state": "Puducherry",
+      "total_actual_2024": 234,
+      "total_predicted_2024": 84,
+      "mae": 1.36,
+      "rmse": 8.04,
+      "r2": 0.0072,
+      "roc_auc": 0.9587,
+      "log_corr": 0.4136,
+      "smape_pct": 95.88
+    },
+    {
+      "state_code": "CG",
+      "state": "Chhattisgarh",
+      "total_actual_2024": 135,
+      "total_predicted_2024": 55,
+      "mae": 0.82,
+      "rmse": 5.86,
+      "r2": 0.146,
+      "roc_auc": 0.8504,
+      "log_corr": 0.5285,
+      "smape_pct": 85.04
+    },
+    {
+      "state_code": "JH",
+      "state": "Jharkhand",
+      "total_actual_2024": 127,
+      "total_predicted_2024": 85,
+      "mae": 0.67,
+      "rmse": 2.77,
+      "r2": 0.3259,
+      "roc_auc": 0.9939,
+      "log_corr": 0.7738,
+      "smape_pct": 99.39
+    },
+    {
+      "state_code": "BR",
+      "state": "Bihar",
+      "total_actual_2024": 118,
+      "total_predicted_2024": 83,
+      "mae": 0.78,
+      "rmse": 5.16,
+      "r2": 0.1032,
+      "roc_auc": 0.9882,
+      "log_corr": 0.5978,
+      "smape_pct": 98.82
+    },
+    {
+      "state_code": "RJ",
+      "state": "Rajasthan",
+      "total_actual_2024": 97,
+      "total_predicted_2024": 36,
+      "mae": 0.56,
+      "rmse": 4.57,
+      "r2": 0.1191,
+      "roc_auc": 0.9976,
+      "log_corr": 0.5884,
+      "smape_pct": 99.76
+    },
+    {
+      "state_code": "HR",
+      "state": "Haryana",
+      "total_actual_2024": 79,
+      "total_predicted_2024": 25,
+      "mae": 0.45,
+      "rmse": 4.16,
+      "r2": 0.0856,
+      "roc_auc": 0.9951,
+      "log_corr": 0.5718,
+      "smape_pct": 99.51
+    },
+    {
+      "state_code": "MN",
+      "state": "Manipur",
+      "total_actual_2024": 43,
+      "total_predicted_2024": 27,
+      "mae": 0.32,
+      "rmse": 2.2,
+      "r2": 0.0219,
+      "roc_auc": 0.9684,
+      "log_corr": 0.2235,
+      "smape_pct": 96.84
+    },
+    {
+      "state_code": "MP",
+      "state": "Madhya Pradesh",
+      "total_actual_2024": 37,
+      "total_predicted_2024": 55,
+      "mae": 0.39,
+      "rmse": 1.59,
+      "r2": 0.2532,
+      "roc_auc": 0.9126,
+      "log_corr": 0.4044,
+      "smape_pct": 91.26
+    },
+    {
+      "state_code": "HP",
+      "state": "Himachal Pradesh",
+      "total_actual_2024": 34,
+      "total_predicted_2024": 27,
+      "mae": 0.29,
+      "rmse": 2.37,
+      "r2": -0.0131,
+      "roc_auc": 0.1304,
+      "log_corr": -0.0505,
+      "smape_pct": 13.04
+    },
+    {
+      "state_code": "AS",
+      "state": "Assam",
+      "total_actual_2024": 24,
+      "total_predicted_2024": 65,
+      "mae": 0.38,
+      "rmse": 1.18,
+      "r2": -0.3783,
+      "roc_auc": 0.8433,
+      "log_corr": 0.3386,
+      "smape_pct": 84.33
+    },
+    {
+      "state_code": "CH",
+      "state": "Chandigarh",
+      "total_actual_2024": 24,
+      "total_predicted_2024": 32,
+      "mae": 0.27,
+      "rmse": 1.19,
+      "r2": -0.0307,
+      "roc_auc": 0.6893,
+      "log_corr": 0.0221,
+      "smape_pct": 68.93
+    },
+    {
+      "state_code": "GA",
+      "state": "Goa",
+      "total_actual_2024": 22,
+      "total_predicted_2024": 80,
+      "mae": 0.28,
+      "rmse": 0.91,
+      "r2": 0.4423,
+      "roc_auc": 1.0,
+      "log_corr": 0.826,
+      "smape_pct": 100.0
+    },
+    {
+      "state_code": "AP",
+      "state": "Andhra Pradesh",
+      "total_actual_2024": 20,
+      "total_predicted_2024": 55,
+      "mae": 0.26,
+      "rmse": 1.17,
+      "r2": -0.23,
+      "roc_auc": 1.0,
+      "log_corr": 0.8277,
+      "smape_pct": 100.0
+    },
+    {
+      "state_code": "DL",
+      "state": "Delhi",
+      "total_actual_2024": 12,
+      "total_predicted_2024": 42,
+      "mae": 0.25,
+      "rmse": 0.86,
+      "r2": -0.071,
+      "roc_auc": 0.9324,
+      "log_corr": 0.1166,
+      "smape_pct": 93.24
+    },
+    {
+      "state_code": "GJ",
+      "state": "Gujarat",
+      "total_actual_2024": 4,
+      "total_predicted_2024": 39,
+      "mae": 0.21,
+      "rmse": 0.34,
+      "r2": -0.5424,
+      "roc_auc": 0.6618,
+      "log_corr": 0.0166,
+      "smape_pct": 66.18
+    },
+    {
+      "state_code": "ML",
+      "state": "Meghalaya",
+      "total_actual_2024": 3,
+      "total_predicted_2024": 49,
+      "mae": 0.25,
+      "rmse": 0.51,
+      "r2": -5.1556,
+      "roc_auc": 0.7778,
+      "log_corr": 0.0161,
+      "smape_pct": 77.78
+    },
+    {
+      "state_code": "NL",
+      "state": "Nagaland",
+      "total_actual_2024": 2,
+      "total_predicted_2024": 37,
+      "mae": 0.17,
+      "rmse": 1.13,
+      "r2": -65.6675,
+      "roc_auc": 1.0,
+      "log_corr": 0.8722,
+      "smape_pct": 100.0
+    },
+    {
+      "state_code": "OR",
+      "state": "Odisha",
+      "total_actual_2024": 0,
+      "total_predicted_2024": 31,
+      "mae": 0.15,
+      "rmse": 0.2,
+      "r2": 0.0,
+      "roc_auc": 0.5,
+      "log_corr": NaN,
+      "smape_pct": 50.0
+    },
+    {
+      "state_code": "PB",
+      "state": "Punjab",
+      "total_actual_2024": 0,
+      "total_predicted_2024": 16,
+      "mae": 0.08,
+      "rmse": 0.12,
+      "r2": 0.0,
+      "roc_auc": 0.5,
+      "log_corr": NaN,
+      "smape_pct": 50.0
+    },
+    {
+      "state_code": "TR",
+      "state": "Tripura",
+      "total_actual_2024": 0,
+      "total_predicted_2024": 19,
+      "mae": 0.09,
+      "rmse": 0.15,
+      "r2": 0.0,
+      "roc_auc": 0.5,
+      "log_corr": NaN,
+      "smape_pct": 50.0
+    }
+  ],
+  "annual_trend_2000_2026": [
+    {
+      "year": 2009,
+      "total_cases": 595,
+      "avg_temp_c": 25.43,
+      "avg_weekly_rain_mm": 23.3,
+      "avg_humidity_pct": 59.5
+    },
+    {
+      "year": 2010,
+      "total_cases": 3696,
+      "avg_temp_c": 25.0,
+      "avg_weekly_rain_mm": 28.9,
+      "avg_humidity_pct": 63.5
+    },
+    {
+      "year": 2011,
+      "total_cases": 2137,
+      "avg_temp_c": 24.35,
+      "avg_weekly_rain_mm": 25.9,
+      "avg_humidity_pct": 64.1
+    },
+    {
+      "year": 2012,
+      "total_cases": 30099,
+      "avg_temp_c": 24.41,
+      "avg_weekly_rain_mm": 22.5,
+      "avg_humidity_pct": 60.6
+    },
+    {
+      "year": 2013,
+      "total_cases": 13592,
+      "avg_temp_c": 24.36,
+      "avg_weekly_rain_mm": 28.2,
+      "avg_humidity_pct": 65.0
+    },
+    {
+      "year": 2014,
+      "total_cases": 7246,
+      "avg_temp_c": 24.76,
+      "avg_weekly_rain_mm": 23.1,
+      "avg_humidity_pct": 61.6
+    },
+    {
+      "year": 2015,
+      "total_cases": 91737,
+      "avg_temp_c": 24.82,
+      "avg_weekly_rain_mm": 25.2,
+      "avg_humidity_pct": 62.2
+    },
+    {
+      "year": 2016,
+      "total_cases": 22954,
+      "avg_temp_c": 25.21,
+      "avg_weekly_rain_mm": 26.4,
+      "avg_humidity_pct": 61.0
+    },
+    {
+      "year": 2017,
+      "total_cases": 18509,
+      "avg_temp_c": 24.91,
+      "avg_weekly_rain_mm": 31.2,
+      "avg_humidity_pct": 62.6
+    },
+    {
+      "year": 2018,
+      "total_cases": 17983,
+      "avg_temp_c": 24.55,
+      "avg_weekly_rain_mm": 26.0,
+      "avg_humidity_pct": 61.8
+    },
+    {
+      "year": 2019,
+      "total_cases": 7125,
+      "avg_temp_c": 24.66,
+      "avg_weekly_rain_mm": 31.0,
+      "avg_humidity_pct": 65.4
+    },
+    {
+      "year": 2020,
+      "total_cases": 1080,
+      "avg_temp_c": 24.2,
+      "avg_weekly_rain_mm": 32.3,
+      "avg_humidity_pct": 67.6
+    },
+    {
+      "year": 2021,
+      "total_cases": 8844,
+      "avg_temp_c": 24.48,
+      "avg_weekly_rain_mm": 31.2,
+      "avg_humidity_pct": 66.2
+    },
+    {
+      "year": 2022,
+      "total_cases": 700,
+      "avg_temp_c": 24.49,
+      "avg_weekly_rain_mm": 30.1,
+      "avg_humidity_pct": 67.2
+    }
+  ],
+  "total_training_seconds": 10.48
+}

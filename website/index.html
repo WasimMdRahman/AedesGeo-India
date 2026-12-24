@@ -1,0 +1,1228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AedesGeo India — Geospatial AI Dengue Surveillance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <style>
+    :root {
+      /* White + Light Blue + Dark Yellow (Ochre) Palette */
+      --white: #ffffff;
+      --blue-50: #f0f7ff;
+      --blue-100: #e0f0fe;
+      --blue-200: #bae0fd;
+      --blue-600: #0284c7;
+      --blue-700: #0369a1;
+      --blue-900: #0c4a6e;
+      --ochre-50: #fefce8;
+      --ochre-100: #fef9c3;
+      --ochre-600: #facc15;
+      --ochre-700: #eab308;
+      --ochre-800: #d97706;
+      --ink: #0f172a;
+      --ink-700: #334155;
+      --muted: #64748b;
+      --border: #dbeafe;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--blue-50);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .serif { font-family: "Source Serif 4", Georgia, serif; }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 500;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      width: 100%;
+      padding: 0 28px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 14.5px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      background: var(--blue-700);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      border-bottom: 2px solid var(--ochre-600);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav a {
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-700);
+      transition: color 0.15s ease;
+    }
+
+    .nav a:hover { color: var(--blue-700); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      border-radius: 6px;
+      padding: 9px 16px;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+
+    .btn-ochre {
+      background: var(--ochre-700);
+      color: var(--ink);
+      border: 1px solid var(--ochre-700);
+    }
+
+    .btn-ochre:hover {
+      background: var(--ochre-600);
+      border-color: var(--ochre-600);
+    }
+
+    .btn-blue {
+      background: var(--blue-700);
+      color: #ffffff;
+      border: 1px solid var(--blue-700);
+    }
+
+    .btn-blue:hover {
+      background: var(--blue-900);
+      border-color: var(--blue-900);
+    }
+
+    .btn-outline {
+      background: var(--white);
+      color: var(--blue-900);
+      border: 1px solid var(--blue-200);
+    }
+
+    .btn-outline:hover {
+      background: var(--blue-50);
+      border-color: var(--blue-600);
+    }
+
+    /* Live Hero */
+    .hero {
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      padding: 44px 0 46px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.05fr;
+      gap: 36px;
+      align-items: stretch;
+    }
+
+    .hero-left {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .hero-bottom {
+      margin-top: auto;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--blue-900);
+      background: var(--blue-100);
+      border: 1px solid var(--blue-200);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--ochre-600);
+      box-shadow: 0 0 0 0 rgba(202, 138, 4, 0.55);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(202, 138, 4, 0.55); }
+      70% { box-shadow: 0 0 0 7px rgba(202, 138, 4, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(202, 138, 4, 0); }
+    }
+
+    h1 {
+      margin: 0 0 20px 0;
+      font-size: clamp(32px, 3.8vw, 46px);
+      line-height: 1.1;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+    }
+
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    /* Quick City Risk Check Widget */
+    .city-check {
+      background: var(--blue-50);
+      border: 1px solid var(--blue-200);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 22px;
+    }
+
+    .city-check-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--blue-900);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .city-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .city-input {
+      flex: 1;
+      padding: 8px 12px;
+      font-size: 13px;
+      border: 1px solid var(--blue-200);
+      border-radius: 6px;
+      background: var(--white);
+      color: var(--ink);
+      outline: none;
+    }
+
+    .city-input:focus {
+      border-color: var(--blue-600);
+    }
+
+    .city-result {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--blue-200);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+    }
+
+    .city-result.visible { display: flex; }
+
+    .risk-badge {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .rb-Low { background: #dcfce7; color: #166534; }
+    .rb-Moderate { background: #fef3c7; color: #92400e; }
+    .rb-High { background: #ffedd5; color: #9a3412; }
+    .rb-Critical { background: #fee2e2; color: #991b1b; }
+
+    /* Minimal Hairline Stats */
+    .hero-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .hs-val {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--blue-900);
+      line-height: 1.2;
+    }
+
+    .hs-lbl {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Live Hero Map Panel */
+    .map-shell {
+      background: var(--white);
+      border: 1px solid var(--blue-200);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 16px rgba(12, 74, 110, 0.06);
+    }
+
+    .map-bar {
+      padding: 10px 12px;
+      background: var(--blue-50);
+      border-bottom: 1px solid var(--blue-200);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .map-pills {
+      display: inline-flex;
+      background: var(--white);
+      border: 1px solid var(--blue-200);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .map-pill {
+      border: none;
+      background: transparent;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-700);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .map-pill.active {
+      background: var(--ochre-700);
+      color: var(--ink);
+    }
+
+    .map-status {
+      font-size: 11px;
+      color: var(--blue-900);
+      font-weight: 500;
+    }
+
+    #heroMap {
+      height: 390px;
+      width: 100%;
+      background: #e8f1f8;
+    }
+
+    .map-foot {
+      padding: 9px 14px;
+      background: var(--white);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    /* Sections */
+    .band {
+      padding: 46px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .band-white { background: var(--white); }
+
+    h2 {
+      margin: 0 0 22px 0;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    /* Cardless Typographic Pipeline */
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 28px;
+    }
+
+    .pipe-step {
+      padding-top: 14px;
+      border-top: 2px solid var(--blue-200);
+    }
+
+    .pipe-step:first-child {
+      border-top-color: var(--ochre-600);
+    }
+
+    .pipe-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .pipe-num {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--ochre-700);
+    }
+
+    .pipe-arrow { color: var(--blue-600); font-size: 14px; }
+
+    .pipe-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 7px;
+    }
+
+    .pipe-items {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-size: 12.5px;
+      color: var(--ink-700);
+      line-height: 1.65;
+    }
+
+    /* Platform Module Launch Cards */
+    .modules {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .mod-card {
+      background: var(--white);
+      border: 1px solid var(--blue-200);
+      border-radius: 8px;
+      padding: 18px;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .mod-card:hover {
+      border-color: var(--ochre-600);
+      transform: translateY(-2px);
+    }
+
+    .mod-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--blue-900);
+      margin-bottom: 4px;
+    }
+
+    .mod-desc {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .mod-link {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ochre-700);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Live Chart + Datasets + Benchmarks */
+    .split {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--white);
+      border: 1px solid var(--blue-200);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--blue-50);
+    }
+
+    .panel-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--blue-900);
+    }
+
+    .panel-meta {
+      font-size: 11px;
+      color: var(--ochre-800);
+      background: var(--ochre-100);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .chart-box {
+      padding: 16px;
+      height: 270px;
+      position: relative;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th, td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      text-align: left;
+    }
+
+    th {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--blue-900);
+      background: var(--blue-50);
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+
+    .ds-link {
+      color: var(--blue-700);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .ds-link:hover { text-decoration: underline; }
+
+    /* Live Animated ROC-AUC Bars */
+    .bench-list {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .bench-row {
+      display: grid;
+      grid-template-columns: 148px 1fr 56px;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    .bench-name {
+      font-weight: 500;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bar-bg {
+      height: 8px;
+      background: var(--blue-100);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fg {
+      height: 100%;
+      background: var(--blue-600);
+      border-radius: 999px;
+      width: 0;
+      transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bar-fg.top { background: var(--ochre-600); }
+
+    .bench-val {
+      text-align: right;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* Footer */
+    footer {
+      background: var(--white);
+      padding: 22px 0;
+      font-size: 12px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+
+    .foot-inner {
+      width: 100%;
+      padding: 0 28px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .foot-left { text-align: left; }
+    .foot-center { text-align: center; }
+    .foot-right { text-align: right; }
+
+    .leaflet-tooltip {
+      background: rgba(15, 23, 42, 0.94);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 11.5px;
+    }
+
+    @media (max-width: 960px) {
+      .hero-grid, .pipeline, .modules, .split { grid-template-columns: 1fr; }
+      .pipe-arrow { display: none; }
+      .nav { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="8" stroke-opacity="0.45"></circle>
+            <circle cx="12" cy="12" r="3.5"></circle>
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke-linecap="round"></path>
+          </svg>
+        </span>
+        AedesGeo India
+      </a>
+
+      <nav class="nav">
+        <a href="#pipeline">Pipeline</a>
+        <a href="#modules">Platform</a>
+        <a href="#trends">Live Trends</a>
+        <a href="#data">Datasets</a>
+      </nav>
+
+      <a href="http://localhost:3000" data-dash-path="/" class="btn btn-ochre">
+        Open Analytics &rarr;
+      </a>
+    </div>
+  </header>
+
+  <!-- Live Interactive Hero -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-left">
+        <h1 class="serif">Dengue Outbreak Forecasting Across India</h1>
+
+        <div class="hero-bottom">
+          <div class="hero-cta">
+            <a href="http://localhost:3000" data-dash-path="/" class="btn btn-ochre">
+              Launch Surveillance Analytics &rarr;
+            </a>
+          </div>
+
+          <!-- Live Quick City Risk Check -->
+          <div class="city-check">
+            <div class="city-check-label">
+              <span>Quick Live City Risk Check</span>
+              <span class="mono" style="font-size:10px;color:var(--ochre-700)">Open-Meteo + LightGBM</span>
+            </div>
+            <form id="cityForm" class="city-form">
+              <input
+                id="cityInput"
+                type="text"
+                class="city-input"
+                placeholder="Type any Indian city (e.g. Pune, Indore, Guwahati, Kochi)..."
+              />
+              <button id="cityBtn" type="submit" class="btn btn-blue" style="padding:8px 14px">
+                Check
+              </button>
+            </form>
+            <div id="cityResult" class="city-result"></div>
+          </div>
+
+          <div class="hero-stats">
+            <div>
+              <div class="hs-val mono" style="color:var(--ochre-700)" id="statAuc">0.9484</div>
+              <div class="hs-lbl">Outbreak ROC-AUC</div>
+            </div>
+            <div>
+              <div class="hs-val mono">2000–2026</div>
+              <div class="hs-lbl">NASA POWER Climate</div>
+            </div>
+            <div>
+              <div class="hs-val mono">346</div>
+              <div class="hs-lbl">Real EpiClim Districts</div>
+            </div>
+            <div>
+              <div class="hs-val mono">7 Models</div>
+              <div class="hs-lbl">ML &amp; Deep Learning</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Interactive Mini India Map -->
+      <div class="map-shell">
+        <div class="map-bar">
+          <div class="map-pills" role="tablist" aria-label="Live map preview mode">
+            <button type="button" class="map-pill active" data-map-mode="forecast2027" data-scenario="normal">
+              2027 Normal
+            </button>
+            <button type="button" class="map-pill" data-map-mode="forecast2027" data-scenario="lanina">
+              2027 La Niña
+            </button>
+            <button type="button" class="map-pill" data-map-mode="live" data-scenario="normal">
+              Live Today
+            </button>
+          </div>
+          <span class="map-status mono" id="mapStatus">Loading live feed...</span>
+        </div>
+        <div id="heroMap"></div>
+        <div class="map-foot">
+          <span id="mapTopHotspot">Hover any state for live AI risk &amp; climate</span>
+          <a href="http://localhost:3000" data-dash-path="/" class="ds-link">Full Interactive Map &rarr;</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cardless System Pipeline -->
+  <section id="pipeline" class="band">
+    <div class="container">
+      <h2 class="serif">System Pipeline</h2>
+      <div class="pipeline">
+        <div class="pipe-step">
+          <div class="pipe-top">
+            <span class="pipe-num mono">01 · INGEST</span>
+            <span class="pipe-arrow" aria-hidden="true">&rarr;</span>
+          </div>
+          <div class="pipe-title">Multi-Source Fusion</div>
+          <ul class="pipe-items">
+            <li>NASA POWER daily weather</li>
+            <li>EpiClim / IDSP dengue cases</li>
+            <li>Satellite LAI vegetation</li>
+            <li>Census population density</li>
+          </ul>
+        </div>
+
+        <div class="pipe-step">
+          <div class="pipe-top">
+            <span class="pipe-num mono">02 · ENGINEER</span>
+            <span class="pipe-arrow" aria-hidden="true">&rarr;</span>
+          </div>
+          <div class="pipe-title">Climate Lag Features</div>
+          <ul class="pipe-items">
+            <li>1–4 week lagged rainfall</li>
+            <li>4-week rolling precipitation</li>
+            <li>Humidity &amp; thermal window</li>
+            <li>Cyclical seasonality (sin/cos)</li>
+          </ul>
+        </div>
+
+        <div class="pipe-step">
+          <div class="pipe-top">
+            <span class="pipe-num mono">03 · MODEL</span>
+            <span class="pipe-arrow" aria-hidden="true">&rarr;</span>
+          </div>
+          <div class="pipe-title">7 Models &amp; SHAP</div>
+          <ul class="pipe-items">
+            <li>2009–2018 train &rarr; 2019–2022 test</li>
+            <li>LightGBM, XGBoost, HistGB</li>
+            <li>Extra Trees, RF, MLP, Ridge</li>
+            <li>TreeSHAP risk attribution</li>
+          </ul>
+        </div>
+
+        <div class="pipe-step">
+          <div class="pipe-top">
+            <span class="pipe-num mono">04 · FORECAST</span>
+          </div>
+          <div class="pipe-title">GIS Hotspot Mapping</div>
+          <ul class="pipe-items">
+            <li>52-week 2027 ENSO outlook</li>
+            <li>Live Open-Meteo 7-day feed</li>
+            <li>Any Indian city/town search</li>
+            <li>Low / Mod / High / Critical tiers</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Platform Modules -->
+  <section id="modules" class="band band-white">
+    <div class="container">
+      <h2 class="serif">Platform Modules</h2>
+      <div class="modules">
+        <a href="http://localhost:3000" data-dash-path="/" class="mod-card">
+          <div>
+            <div class="mod-title">Surveillance Map</div>
+            <div class="mod-desc">India choropleth, 346 EpiClim districts, 2027 forecast, and any-city search.</div>
+          </div>
+          <div class="mod-link"><span>Open Map</span><span>&rarr;</span></div>
+        </a>
+        <a href="http://localhost:3000/simulator" data-dash-path="/simulator" class="mod-card">
+          <div>
+            <div class="mod-title">Climate Simulator</div>
+            <div class="mod-desc">What-if rainfall, temp, and humidity sliders with 7-model consensus and SHAP.</div>
+          </div>
+          <div class="mod-link"><span>Open Simulator</span><span>&rarr;</span></div>
+        </a>
+        <a href="http://localhost:3000/analytics" data-dash-path="/analytics" class="mod-card">
+          <div>
+            <div class="mod-title">Model Benchmarks</div>
+            <div class="mod-desc">2019–2022 unseen holdout metrics, actual vs. predicted curves, and SHAP.</div>
+          </div>
+          <div class="mod-link"><span>View Metrics</span><span>&rarr;</span></div>
+        </a>
+        <a href="http://localhost:3000/predict" data-dash-path="/predict" class="mod-card">
+          <div>
+            <div class="mod-title">Batch Predictor</div>
+            <div class="mod-desc">Upload regional climate CSVs for bulk risk scoring and CSV export.</div>
+          </div>
+          <div class="mod-link"><span>Open Batch Tool</span><span>&rarr;</span></div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live 14-Year Interactive Chart + 7-Model Benchmarks -->
+  <section id="trends" class="band">
+    <div class="container">
+      <div class="split">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Real EpiClim Dengue vs. NASA Temperature (2009–2022)</span>
+            <span class="panel-meta mono">Live Chart</span>
+          </div>
+          <div class="chart-box">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">7-Model Holdout ROC-AUC</span>
+            <span class="panel-meta mono">2019–2022 Unseen</span>
+          </div>
+          <div id="benchList" class="bench-list"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Verified Real Datasets -->
+  <section id="data" class="band band-white" style="border-bottom:none">
+    <div class="container">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Verified Real Data Sources</span>
+          <span class="panel-meta mono">0% Synthetic Data</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Source</th>
+              <th>Publisher</th>
+              <th>Coverage</th>
+              <th>Use</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><a class="ds-link" href="https://power.larc.nasa.gov/" target="_blank" rel="noreferrer">NASA POWER</a></td>
+              <td>NASA LaRC (MERRA-2 / GPM)</td>
+              <td class="mono">2000–2026</td>
+              <td>Daily satellite rainfall, temperature, and humidity lags</td>
+            </tr>
+            <tr>
+              <td><a class="ds-link" href="https://zenodo.org/records/14580510" target="_blank" rel="noreferrer">EpiClim (Dengue-Only)</a></td>
+              <td>Zenodo / IDSP Govt. of India</td>
+              <td class="mono">2009–2022 · 346 Districts</td>
+              <td>1,698 real outbreak records &amp; satellite LAI vegetation index</td>
+            </tr>
+            <tr>
+              <td><a class="ds-link" href="https://open-meteo.com/en/docs" target="_blank" rel="noreferrer">Open-Meteo</a></td>
+              <td>NOAA GFS / ECMWF</td>
+              <td class="mono">Live 7d + 28d Lag</td>
+              <td>Real-time weather forecasts and Indian town geocoding</td>
+            </tr>
+            <tr>
+              <td><a class="ds-link" href="https://sedac.ciesin.columbia.edu/data/collection/gpw-v4" target="_blank" rel="noreferrer">Census / NASA SEDAC</a></td>
+              <td>India Census &amp; CIESIN</td>
+              <td class="mono">29 States/UTs</td>
+              <td>Population density and urbanization exposure</td>
+            </tr>
+            <tr>
+              <td><a class="ds-link" href="https://github.com/geohacker/india" target="_blank" rel="noreferrer">India GeoJSON</a></td>
+              <td>DataMeet / GADM</td>
+              <td class="mono">36 Polygons</td>
+              <td>Interactive state-level choropleth GIS rendering</td>
+            </tr>
+            <tr>
+              <td><a class="ds-link" href="https://www.arcgis.com/home/item.html?id=ed712cb1db3e4bae9e85329040fb9a49" target="_blank" rel="noreferrer">Esri Gray Canvas</a></td>
+              <td>Esri ArcGIS Online</td>
+              <td class="mono">Global / India</td>
+              <td>Clean, watermark-free cartographic GIS basemap</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="foot-inner">
+      <div class="foot-left">Mohammed Rehan Khan</div>
+      <div class="foot-center">Dr. C. Gokulnath</div>
+      <div class="foot-right">Wasim Mahmudur Rahman</div>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script>
+    (function () {
+      var DASHBOARD_BASE = window.AEDESGEO_DASHBOARD_URL || "http://localhost:3000";
+      var API_BASE = window.AEDESGEO_API_URL || "http://127.0.0.1:8000";
+
+      document.querySelectorAll("[data-dash-path]").forEach(function (el) {
+        var p = el.getAttribute("data-dash-path") || "/";
+        el.setAttribute("href", DASHBOARD_BASE.replace(/\/$/, "") + (p === "/" ? "" : p));
+      });
+
+      var RISK_COLORS = {
+        Low: "#16a34a",
+        Moderate: "#ca8a04",
+        High: "#ea580c",
+        Critical: "#dc2626"
+      };
+
+      var ALIASES = {
+        orissa: "odisha",
+        uttaranchal: "uttarakhand",
+        "jammu and kashmir": "jammu & kashmir",
+        "nct of delhi": "delhi"
+      };
+
+      function normName(n) {
+        var s = String(n || "").trim().toLowerCase();
+        return ALIASES[s] || s;
+      }
+
+      // 1. Initialize Live Hero Leaflet Map
+      var map = L.map("heroMap", {
+        center: [22.6, 82.4],
+        zoom: 4.3,
+        zoomSnap: 0.25,
+        minZoom: 4,
+        maxZoom: 8,
+        zoomControl: false,
+        scrollWheelZoom: false
+      });
+
+      L.control.zoom({ position: "topright" }).addTo(map);
+      L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+        { attribution: "&copy; Esri", maxZoom: 16 }
+      ).addTo(map);
+      L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 16, opacity: 0.7 }
+      ).addTo(map);
+
+      var geoJsonCache = null;
+      var geoLayer = null;
+      var cityPinLayer = L.layerGroup().addTo(map);
+
+      function renderMapStates(states) {
+        if (!geoJsonCache) return;
+        if (geoLayer) geoLayer.remove();
+
+        var byName = {};
+        states.forEach(function (s) { byName[normName(s.state)] = s; });
+
+        geoLayer = L.geoJSON(geoJsonCache, {
+          style: function (f) {
+            var st = byName[normName(f.properties && f.properties.name)];
+            return {
+              fillColor: st ? (RISK_COLORS[st.risk_level] || "#0284c7") : "#cbd5e1",
+              weight: 1,
+              color: "#ffffff",
+              fillOpacity: st ? 0.68 : 0.22
+            };
+          },
+          onEachFeature: function (f, layer) {
+            var st = byName[normName(f.properties && f.properties.name)];
+            if (!st) return;
+            layer.bindTooltip(
+              "<strong>" + st.state + "</strong><br/>" +
+              "Predicted: <span style='font-family:monospace'>" + st.predicted_cases + "</span> · " + st.risk_level + "<br/>" +
+              "<span style='opacity:0.8'>Rain: " + st.rainfall_mm + " mm · " + st.temp_mean_c + "&deg;C</span>",
+              { sticky: true }
+            );
+            layer.on("mouseover", function () { layer.setStyle({ weight: 2, color: "#0c4a6e", fillOpacity: 0.85 }); });
+            layer.on("mouseout", function () { layer.setStyle({ weight: 1, color: "#ffffff", fillOpacity: 0.68 }); });
+          }
+        }).addTo(map);
+      }
+
+      async function loadHeroMap(mode, scenario) {
+        var statusEl = document.getElementById("mapStatus");
+        var footEl = document.getElementById("mapTopHotspot");
+        statusEl.textContent = "Syncing live API...";
+        try {
+          if (!geoJsonCache) {
+            var gr = await fetch("/india_states.geojson");
+            geoJsonCache = await gr.json();
+          }
+          var qs = mode === "live" ? "mode=live" : "mode=forecast2027&scenario=" + encodeURIComponent(scenario);
+          var r = await fetch(API_BASE + "/api/overview?" + qs);
+          if (!r.ok) throw new Error("API " + r.status);
+          var data = await r.json();
+          renderMapStates(data.states || []);
+          statusEl.textContent = data.selected_week + " · " + data.best_model;
+          if (data.states && data.states[0]) {
+            footEl.innerHTML =
+              "Top risk: <strong style='color:#0c4a6e'>" + data.states[0].state +
+              "</strong> (" + data.states[0].predicted_cases + " predicted · " + data.states[0].risk_level + ")";
+          }
+        } catch (err) {
+          statusEl.textContent = "Start backend on :8000 for live map";
+        }
+      }
+
+      document.querySelectorAll(".map-pill").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll(".map-pill").forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          loadHeroMap(btn.getAttribute("data-map-mode"), btn.getAttribute("data-scenario"));
+        });
+      });
+
+      loadHeroMap("forecast2027", "normal");
+
+      // 2. Quick Live City Risk Check
+      var cityForm = document.getElementById("cityForm");
+      var cityInput = document.getElementById("cityInput");
+      var cityBtn = document.getElementById("cityBtn");
+      var cityResult = document.getElementById("cityResult");
+
+      cityForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        var q = cityInput.value.trim();
+        if (q.length < 2) return;
+        cityBtn.disabled = true;
+        cityBtn.textContent = "Checking...";
+        try {
+          var r = await fetch(API_BASE + "/api/predict-city?city=" + encodeURIComponent(q));
+          var d = await r.json();
+          if (!r.ok) throw new Error(d.detail || "City not found");
+          cityResult.className = "city-result visible";
+          cityResult.innerHTML =
+            "<div><strong>" + d.city + ", " + d.state + "</strong> " +
+            "<span class='risk-badge rb-" + d.risk_level + "'>" + d.risk_level + " (" + d.risk_score + "/100)</span>" +
+            "<div class='mono' style='font-size:11px;color:#475569;margin-top:3px'>" +
+            d.predicted_cases + " predicted cases · " + d.weather.temp_mean_c + "&deg;C · " + d.weather.rainfall_7d_mm + " mm rain</div></div>" +
+            "<a href='" + DASHBOARD_BASE + "' class='ds-link' style='white-space:nowrap'>Inspect &rarr;</a>";
+
+          cityPinLayer.clearLayers();
+          L.circleMarker([d.lat, d.lon], {
+            radius: 7,
+            color: "#ffffff",
+            weight: 2,
+            fillColor: "#eab308",
+            fillOpacity: 1
+          }).bindTooltip("<strong>" + d.city + "</strong> · " + d.risk_level, { permanent: true, direction: "top" })
+            .addTo(cityPinLayer);
+          map.flyTo([d.lat, d.lon], 6, { duration: 0.7 });
+        } catch (err) {
+          cityResult.className = "city-result visible";
+          cityResult.innerHTML = "<span style='color:#b91c1c'>" + (err.message || "Lookup failed") + "</span>";
+        } finally {
+          cityBtn.disabled = false;
+          cityBtn.textContent = "Check";
+        }
+      });
+
+      // 3. Load Live Analytics (14-Year Trend Chart + Animated 7-Model ROC-AUC Bars)
+      var FALLBACK_BENCH = [
+        { model: "LightGBM", roc_auc: 0.9484 },
+        { model: "XGBoost", roc_auc: 0.9481 },
+        { model: "HistGradientBoosting", roc_auc: 0.9385 },
+        { model: "Extra Trees", roc_auc: 0.9277 },
+        { model: "Random Forest", roc_auc: 0.9178 },
+        { model: "MLP Neural Network", roc_auc: 0.8702 },
+        { model: "Ridge Regression", roc_auc: 0.7851 }
+      ];
+
+      function renderBenchmarks(list) {
+        var el = document.getElementById("benchList");
+        el.innerHTML = list.map(function (b, i) {
+          var auc = b.roc_auc || 0;
+          var pct = Math.min(100, Math.max(5, auc * 100)).toFixed(1);
+          return (
+            "<div class='bench-row'>" +
+              "<span class='bench-name'>" + (i === 0 ? "<strong>" + b.model + "</strong>" : b.model) + "</span>" +
+              "<span class='bar-bg'><span class='bar-fg " + (i === 0 ? "top" : "") + "' data-w='" + pct + "%'></span></span>" +
+              "<span class='bench-val mono' style='" + (i === 0 ? "color:#ca8a04" : "") + "'>" + auc.toFixed(4) + "</span>" +
+            "</div>"
+          );
+        }).join("");
+        requestAnimationFrame(function () {
+          setTimeout(function () {
+            el.querySelectorAll(".bar-fg").forEach(function (bar) {
+              bar.style.width = bar.getAttribute("data-w");
+            });
+          }, 80);
+        });
+      }
+
+      function renderTrendChart(rows) {
+        var ctx = document.getElementById("trendChart").getContext("2d");
+        new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels: rows.map(function (r) { return r.year; }),
+            datasets: [
+              {
+                type: "bar",
+                label: "Real EpiClim Cases",
+                data: rows.map(function (r) { return r.total_cases; }),
+                backgroundColor: "rgba(2, 132, 199, 0.25)",
+                borderColor: "#0284c7",
+                borderWidth: 1.5,
+                borderRadius: 4,
+                yAxisID: "y"
+              },
+              {
+                type: "line",
+                label: "NASA Mean Temp (°C)",
+                data: rows.map(function (r) { return r.avg_temp_c; }),
+                borderColor: "#eab308",
+                backgroundColor: "#eab308",
+                borderWidth: 2,
+                tension: 0.3,
+                pointRadius: 3,
+                yAxisID: "y1"
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: { legend: { labels: { font: { size: 11 } } } },
+            scales: {
+              y: { position: "left", grid: { color: "#f1f5f9" }, ticks: { font: { size: 10 } } },
+              y1: { position: "right", grid: { drawOnChartArea: false }, ticks: { font: { size: 10 }, callback: function (v) { return v + "°C"; } } },
+              x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+            }
+          }
+        });
+      }
+
+      fetch(API_BASE + "/api/analytics")
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          var ev = d.evaluation || {};
+          if (ev.benchmarks && ev.benchmarks.length) {
+            renderBenchmarks(ev.benchmarks);
+            document.getElementById("statAuc").textContent = (ev.benchmarks[0].roc_auc || 0.9484).toFixed(4);
+          } else {
+            renderBenchmarks(FALLBACK_BENCH);
+          }
+          if (ev.annual_trend_2000_2026 && ev.annual_trend_2000_2026.length) {
+            renderTrendChart(ev.annual_trend_2000_2026);
+          }
+        })
+        .catch(function () {
+          renderBenchmarks(FALLBACK_BENCH);
+        });
+    })();
+  </script>
+</body>
+</html>

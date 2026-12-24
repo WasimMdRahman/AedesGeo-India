@@ -400,16 +400,43 @@ def fetch_open_meteo_for_state(meta: dict[str, Any]) -> tuple[str, dict[str, Any
 
 
 def get_live_weather_all() -> dict[str, dict[str, Any]]:
+    """Fetch 7-day live weather for all 29 states in ONE batched Open-Meteo request (avoids cloud IP rate limits)."""
     now = time.time()
     if STATE.live_weather_cache and (now - STATE.live_weather_ts) < LIVE_CACHE_TTL:
         return STATE.live_weather_cache
 
+    metas = list(STATE.states_meta.values())
+    lats = ",".join(str(m["lat"]) for m in metas)
+    lons = ",".join(str(m["lon"]) for m in metas)
     results: dict[str, dict[str, Any]] = {}
-    with ThreadPoolExecutor(max_workers=10) as pool:
-        futs = [pool.submit(fetch_open_meteo_for_state, m) for m in STATE.states_meta.values()]
-        for fut in as_completed(futs):
-            code, w = fut.result()
-            results[code] = w
+
+    try:
+        r = requests.get(
+            "https://api.open-meteo.com/v1/forecast",
+            params={
+                "latitude": lats,
+                "longitude": lons,
+                "daily": "temperature_2m_mean,temperature_2m_max,precipitation_sum,relative_humidity_2m_mean",
+                "forecast_days": 7,
+                "timezone": "Asia/Kolkata",
+            },
+            timeout=18,
+        )
+        r.raise_for_status()
+        payload = r.json()
+        items = payload if isinstance(payload, list) else [payload]
+        for meta, item in zip(metas, items):
+            daily = item.get("daily", {})
+            results[meta["code"]] = {
+                "rainfall_mm": round(float(np.nansum(daily.get("precipitation_sum", [0.0]))), 1),
+                "temp_mean_c": round(float(np.nanmean(daily.get("temperature_2m_mean", [27.0]))), 1),
+                "temp_max_c": round(float(np.nanmax(daily.get("temperature_2m_max", [32.0]))), 1),
+                "humidity_pct": round(float(np.nanmean(daily.get("relative_humidity_2m_mean", [65.0]))), 1),
+                "source": "Open-Meteo Live 7-Day Forecast",
+            }
+    except Exception:
+        for meta in metas:
+            results[meta["code"]] = {"source": "NASA POWER Regional Baseline"}
 
     STATE.live_weather_cache = results
     STATE.live_weather_ts = now

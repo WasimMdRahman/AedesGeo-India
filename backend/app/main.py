@@ -56,6 +56,7 @@ class AppState:
     forecast_2027_cache: dict[str, pd.DataFrame] = {}
     epiclim_districts: dict[str, Any] = {}
     city_cache: dict[str, tuple[float, dict[str, Any]]] = {}
+    pred_thresholds: dict[str, float] = {"p50": 0.4, "p75": 1.2, "p90": 3.0, "max": 12.0}
 
 
 STATE = AppState()
@@ -98,24 +99,31 @@ def engineer_features_df(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def classify_risk(cases: float, meta: dict[str, Any]) -> tuple[str, int]:
-    p50 = max(5.0, float(meta.get("p50_cases", 25.0)))
-    p75 = max(12.0, float(meta.get("p75_cases", 80.0)))
-    p90 = max(25.0, float(meta.get("p90_cases", 180.0)))
-    max_c = max(p90 * 1.35, float(meta.get("max_weekly_cases", 300.0)))
+def classify_risk(cases: float, meta: dict[str, Any], use_model_scale: bool = False) -> tuple[str, int]:
+    if use_model_scale:
+        # Calibrated against upper empirical prediction percentiles on real 2009-2022 data
+        p50 = max(0.75, float(STATE.pred_thresholds.get("p50", 0.75)))
+        p75 = max(1.80, float(STATE.pred_thresholds.get("p75", 1.80)))
+        p90 = max(4.00, float(STATE.pred_thresholds.get("p90", 4.00)))
+        max_c = max(p90 * 4.0, float(STATE.pred_thresholds.get("max", 35.0)))
+    else:
+        p50 = max(4.0, float(meta.get("p50_cases", 12.0)))
+        p75 = max(12.0, float(meta.get("p75_cases", 35.0)))
+        p90 = max(25.0, float(meta.get("p90_cases", 85.0)))
+        max_c = max(p90 * 1.35, float(meta.get("max_weekly_cases", 150.0)))
 
     if cases >= p90:
         tier = "Critical"
-        score = min(99, int(80 + 19 * min(1.0, (cases - p90) / max(1.0, max_c - p90))))
+        score = min(99, int(80 + 19 * min(1.0, (cases - p90) / max(0.5, max_c - p90))))
     elif cases >= p75:
         tier = "High"
-        score = int(60 + 19 * (cases - p75) / max(1.0, p90 - p75))
+        score = int(60 + 19 * (cases - p75) / max(0.2, p90 - p75))
     elif cases >= p50:
         tier = "Moderate"
-        score = int(35 + 24 * (cases - p50) / max(1.0, p75 - p50))
+        score = int(35 + 24 * (cases - p50) / max(0.1, p75 - p50))
     else:
         tier = "Low"
-        score = max(5, int(34 * cases / max(1.0, p50)))
+        score = max(5, int(34 * cases / max(0.1, p50)))
     return tier, score
 
 
@@ -142,6 +150,17 @@ def load_artifacts() -> None:
     STATE.forecast_2027_cache = {}
     epiclim_path = DATA_DIR / "epiclim_dengue_districts.json"
     STATE.epiclim_districts = json.loads(epiclim_path.read_text(encoding="utf-8")) if epiclim_path.exists() else {}
+
+    # Calibrate empirical risk percentiles from the model's real 2009-2022 predictions
+    real_rows = STATE.feat_df.dropna(subset=STATE.bundle["feature_columns"] + ["cases"])
+    if not real_rows.empty:
+        real_preds = np.maximum(0.0, np.expm1(f_model.predict(real_rows[STATE.bundle["feature_columns"]].astype(float))))
+        STATE.pred_thresholds = {
+            "p50": float(np.percentile(real_preds, 55)),
+            "p75": float(np.percentile(real_preds, 78)),
+            "p90": float(np.percentile(real_preds, 91)),
+            "max": float(np.percentile(real_preds, 99)),
+        }
 
 
 def build_gov_response(risk_level: str, predicted_cases: int) -> dict[str, Any]:
@@ -257,11 +276,13 @@ def get_2027_forecast_df(scenario: str) -> pd.DataFrame:
         st_hist = STATE.feat_df[STATE.feat_df["state_code"] == code].sort_values("week_start")
         st_clim = clim[clim["state_code"] == code].set_index("week_of_year")
 
-        # Seed lag buffers from the end of 2026 climate + real seasonal case baseline
+        # Seed lag buffers from the end of 2026 climate + real 2009-2022 seasonal baseline
         rain_buf = list(st_hist["rainfall_mm"].tail(4).astype(float).values)
         hum_buf = list(st_hist["humidity_pct"].tail(2).astype(float).values)
         temp_buf = list(st_hist["temp_mean_c"].tail(2).astype(float).values)
-        case_buf = list(st_hist["cases_roll4"].tail(4).fillna(2.0).astype(float).values)
+        real_st = st_hist[st_hist["cases"].notna()]
+        woy_real_mean = real_st.groupby("week_of_year")["cases"].mean().to_dict() if not real_st.empty else {}
+        case_buf = [float(woy_real_mean.get(w, 0.5)) for w in (49, 50, 51, 52)]
         state_lai = float(meta.get("mean_lai", 18.0))
 
         for dt in weeks_2027:
@@ -274,6 +295,12 @@ def get_2027_forecast_df(scenario: str) -> pd.DataFrame:
             temp_max = float(c_row["temp_max_c"]) + cfg["temp_delta"]
             hum = min(98.0, max(15.0, float(c_row["humidity_pct"]) + cfg["hum_delta"]))
             angle = 2.0 * math.pi * woy / 52.0
+
+            # Blend autoregressive rollout with real 2009-2022 seasonal prior (prevents Jan-Jun decay to zero)
+            seasonal_prior = float(woy_real_mean.get(clim_woy, 0.5)) * (0.7 + 0.3 * cfg["rain_mult"])
+            eff_lag1 = 0.55 * case_buf[-1] + 0.45 * seasonal_prior
+            eff_lag2 = 0.55 * case_buf[-2] + 0.45 * float(woy_real_mean.get(max(1, clim_woy - 1), seasonal_prior))
+            eff_roll4 = 0.55 * float(np.mean(case_buf[-4:])) + 0.45 * seasonal_prior
 
             feat_dict = {
                 "rainfall_mm": rain,
@@ -290,9 +317,9 @@ def get_2027_forecast_df(scenario: str) -> pd.DataFrame:
                 "hum_lag2": hum_buf[-2],
                 "temp_lag1": temp_buf[-1],
                 "temp_lag2": temp_buf[-2],
-                "cases_lag1": case_buf[-1],
-                "cases_lag2": case_buf[-2],
-                "cases_roll4": float(np.mean(case_buf[-4:])),
+                "cases_lag1": eff_lag1,
+                "cases_lag2": eff_lag2,
+                "cases_roll4": eff_roll4,
                 "pop_density": float(meta["pop_density"]),
                 "urban_pct": float(meta["urban_pct"]),
                 "lat": float(meta["lat"]),
@@ -556,9 +583,9 @@ def overview(
             )
             pred_cases, drivers = predict_with_shap(base_row[cols])
 
-        # In historical mode, classify risk from real observed actual_cases; in forecast/live, from predicted_cases
+        # In historical mode, classify risk from real observed actual_cases; in forecast/live, use model-calibrated percentiles
         metric_val = float(actual_cases) if (mode == "historical" and actual_cases is not None) else pred_cases
-        risk_level, risk_score = classify_risk(metric_val, meta)
+        risk_level, risk_score = classify_risk(metric_val, meta, use_model_scale=(mode != "historical"))
         pred_int = int(round(pred_cases))
         gov_response = build_gov_response(risk_level, int(round(metric_val)))
 
@@ -711,7 +738,7 @@ def simulate_scenario(req: SimulationRequest) -> dict[str, Any]:
     )
 
     pred_cases, drivers = predict_with_shap(row, model_name=req.model_name)
-    risk_level, risk_score = classify_risk(pred_cases, meta)
+    risk_level, risk_score = classify_risk(pred_cases, meta, use_model_scale=True)
 
     # Also compute all 3 models for comparison in simulator
     model_preds = {}
@@ -955,14 +982,7 @@ def predict_any_city(city: str = Query(..., min_length=2, description="Any India
 
     cols = STATE.bundle["feature_columns"]
     pred_cases, drivers = predict_with_shap(row[cols])
-    # Classify risk relative to city-scaled state percentiles
-    city_meta = {
-        "p50_cases": matched_meta["p50_cases"] * city_scale,
-        "p75_cases": matched_meta["p75_cases"] * city_scale,
-        "p90_cases": matched_meta["p90_cases"] * city_scale,
-        "max_weekly_cases": matched_meta["max_weekly_cases"] * city_scale,
-    }
-    risk_level, risk_score = classify_risk(pred_cases, city_meta)
+    risk_level, risk_score = classify_risk(pred_cases, matched_meta, use_model_scale=True)
     pred_int = int(round(pred_cases))
 
     model_preds = {}
@@ -1067,7 +1087,7 @@ async def predict_batch(file: UploadFile = File(...)) -> dict[str, Any]:
             ]
         )
         pred = max(0.0, float(np.expm1(model.predict(feat[cols].astype(float))[0])))
-        tier, score = classify_risk(pred, meta)
+        tier, score = classify_risk(pred, meta, use_model_scale=True)
         results.append(
             {
                 "row": int(idx) + 1,

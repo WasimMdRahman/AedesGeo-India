@@ -33,7 +33,32 @@ export default function AnalyticsPage() {
   }
 
   if (!data) {
-    return <div className="py-16 text-center text-sm text-slate-500">Loading evaluation metrics...</div>;
+    return (
+      <div className="space-y-6 animate-pulse">
+        <div className="border-b border-[#BAE0FD] pb-4">
+          <div className="h-7 w-80 rounded-sm bg-[#E0F0FE]" />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="bg-white border border-[#BAE0FD] rounded-lg p-4 space-y-2.5">
+              <div className="h-3 w-28 rounded-sm bg-[#F0F7FF]" />
+              <div className="h-7 w-24 rounded-sm bg-[#E0F0FE]" />
+              <div className="h-3 w-36 rounded-sm bg-[#F0F7FF]" />
+            </div>
+          ))}
+        </div>
+        <div className="bg-white border border-[#BAE0FD] rounded-lg p-5 space-y-3">
+          <div className="h-4 w-56 rounded-sm bg-[#E0F0FE]" />
+          {Array.from({ length: 7 }).map((_, i) => (
+            <div key={i} className="h-7 w-full rounded-sm bg-[#F0F7FF]" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="lg:col-span-7 bg-white border border-[#BAE0FD] rounded-lg p-5 h-80" />
+          <div className="lg:col-span-5 bg-white border border-[#BAE0FD] rounded-lg p-5 h-80" />
+        </div>
+      </div>
+    );
   }
 
   const { dataset_summary: ds, evaluation: ev } = data;

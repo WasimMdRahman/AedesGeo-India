@@ -373,19 +373,28 @@ export default function SurveillanceDashboardPage() {
             </span>
             <Activity className="h-4 w-4 text-[#0369A1]" />
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold font-mono tabular-nums text-slate-900">
-              {overview
-                ? (isHistorical
-                    ? (overview.summary.total_actual_cases ?? 0)
-                    : overview.summary.total_predicted_cases
-                  ).toLocaleString()
-                : "—"}
-            </span>
-          </div>
-          <div className="mt-1 text-[11px] text-slate-500">
-            Window: <span className="font-mono text-slate-700">{overview?.selected_week || "—"}</span>
-          </div>
+          {loading ? (
+            <div className="mt-2.5 space-y-2 animate-pulse">
+              <div className="h-7 w-24 rounded-sm bg-[#E0F0FE]" />
+              <div className="h-3 w-32 rounded-sm bg-[#F0F7FF]" />
+            </div>
+          ) : (
+            <>
+              <div className="mt-2 flex items-baseline gap-2">
+                <span className="text-2xl font-semibold font-mono tabular-nums text-slate-900">
+                  {overview
+                    ? (isHistorical
+                        ? (overview.summary.total_actual_cases ?? 0)
+                        : overview.summary.total_predicted_cases
+                      ).toLocaleString()
+                    : "—"}
+                </span>
+              </div>
+              <div className="mt-1 text-[11px] text-slate-500">
+                Window: <span className="font-mono text-slate-700">{overview?.selected_week || "—"}</span>
+              </div>
+            </>
+          )}
         </div>
 
         <div className="bg-white border border-[#BAE0FD] rounded-lg p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
@@ -393,16 +402,25 @@ export default function SurveillanceDashboardPage() {
             <span>Active High / Critical Alerts</span>
             <AlertTriangle className="h-4 w-4 text-red-600" />
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold font-mono tabular-nums text-slate-900">
-              {overview ? overview.summary.critical_hotspots + overview.summary.high_risk_states : "—"}
-            </span>
-            <span className="text-xs text-slate-500">of 29 states</span>
-          </div>
-          <div className="mt-1 text-[11px] text-slate-500">
-            <span className="font-medium text-red-700">{overview?.summary.critical_hotspots ?? 0} Critical</span> ·{" "}
-            <span className="font-medium text-orange-700">{overview?.summary.high_risk_states ?? 0} High</span>
-          </div>
+          {loading ? (
+            <div className="mt-2.5 space-y-2 animate-pulse">
+              <div className="h-7 w-20 rounded-sm bg-[#E0F0FE]" />
+              <div className="h-3 w-28 rounded-sm bg-[#F0F7FF]" />
+            </div>
+          ) : (
+            <>
+              <div className="mt-2 flex items-baseline gap-2">
+                <span className="text-2xl font-semibold font-mono tabular-nums text-slate-900">
+                  {overview ? overview.summary.critical_hotspots + overview.summary.high_risk_states : "—"}
+                </span>
+                <span className="text-xs text-slate-500">of 29 states</span>
+              </div>
+              <div className="mt-1 text-[11px] text-slate-500">
+                <span className="font-medium text-red-700">{overview?.summary.critical_hotspots ?? 0} Critical</span> ·{" "}
+                <span className="font-medium text-orange-700">{overview?.summary.high_risk_states ?? 0} High</span>
+              </div>
+            </>
+          )}
         </div>
 
         <div className="bg-white border border-[#BAE0FD] rounded-lg p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
@@ -410,14 +428,23 @@ export default function SurveillanceDashboardPage() {
             <span>National Climate Mean</span>
             <CloudRain className="h-4 w-4 text-sky-700" />
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold font-mono tabular-nums text-slate-900">
-              {overview ? `${overview.summary.avg_rainfall_mm} mm` : "—"}
-            </span>
-          </div>
-          <div className="mt-1 text-[11px] text-slate-500 font-mono">
-            {overview ? `${overview.summary.avg_temp_c}°C avg · ${overview.summary.avg_humidity_pct}% RH` : "—"}
-          </div>
+          {loading ? (
+            <div className="mt-2.5 space-y-2 animate-pulse">
+              <div className="h-7 w-24 rounded-sm bg-[#E0F0FE]" />
+              <div className="h-3 w-36 rounded-sm bg-[#F0F7FF]" />
+            </div>
+          ) : (
+            <>
+              <div className="mt-2 flex items-baseline gap-2">
+                <span className="text-2xl font-semibold font-mono tabular-nums text-slate-900">
+                  {overview ? `${overview.summary.avg_rainfall_mm} mm` : "—"}
+                </span>
+              </div>
+              <div className="mt-1 text-[11px] text-slate-500 font-mono">
+                {overview ? `${overview.summary.avg_temp_c}°C avg · ${overview.summary.avg_humidity_pct}% RH` : "—"}
+              </div>
+            </>
+          )}
         </div>
 
         <div className="bg-white border border-[#BAE0FD] rounded-lg p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
@@ -425,17 +452,26 @@ export default function SurveillanceDashboardPage() {
             <span>Highest Risk Jurisdiction</span>
             <MapPin className="h-4 w-4 text-orange-600" />
           </div>
-          <div className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 truncate">
-            {overview?.summary.top_hotspot || "—"}
-          </div>
-          <div className="mt-1 text-[11px] text-slate-500">
-            {overview?.states[0]
-              ? `${(isHistorical
-                  ? (overview.states[0].actual_cases ?? 0)
-                  : overview.states[0].predicted_cases
-                ).toLocaleString()} cases · Score ${overview.states[0].risk_score}/100`
-              : "—"}
-          </div>
+          {loading ? (
+            <div className="mt-2.5 space-y-2 animate-pulse">
+              <div className="h-7 w-32 rounded-sm bg-[#E0F0FE]" />
+              <div className="h-3 w-36 rounded-sm bg-[#F0F7FF]" />
+            </div>
+          ) : (
+            <>
+              <div className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 truncate">
+                {overview?.summary.top_hotspot || "—"}
+              </div>
+              <div className="mt-1 text-[11px] text-slate-500">
+                {overview?.states[0]
+                  ? `${(isHistorical
+                      ? (overview.states[0].actual_cases ?? 0)
+                      : overview.states[0].predicted_cases
+                    ).toLocaleString()} cases · Score ${overview.states[0].risk_score}/100`
+                  : "—"}
+              </div>
+            </>
+          )}
         </div>
       </div>
 
@@ -601,26 +637,61 @@ export default function SurveillanceDashboardPage() {
           )}
 
           {loading && !overview ? (
-            <div className="h-[540px] lg:h-[600px] flex items-center justify-center text-sm text-slate-500">
-              Loading surveillance data...
+            <div className="h-[540px] lg:h-[600px] flex flex-col items-center justify-center gap-3 bg-[#F0F7FF]/60">
+              <div className="h-6 w-6 rounded-full border-2 border-[#BAE0FD] border-t-[#0369A1] animate-spin" />
+              <div className="text-xs font-medium text-[#0C4A6E]">Loading geospatial surveillance feed...</div>
             </div>
           ) : (
-            <IndiaHotspotMap
-              states={overview?.states || []}
-              selectedCode={selectedCode}
-              onSelectState={setSelectedCode}
-              layerMode={layerMode}
-              isHistoricalActuals={isHistorical}
-              showEpiClim={showEpiClim}
-              epiclimDistricts={epiclimData?.districts || []}
-              searchedCity={cityResult}
-            />
+            <div className="relative">
+              {loading && (
+                <div className="absolute top-0 left-0 right-0 z-[500] h-1 bg-[#E0F0FE] overflow-hidden">
+                  <div className="h-full w-1/2 bg-[#EAB308] animate-pulse" />
+                </div>
+              )}
+              <IndiaHotspotMap
+                states={overview?.states || []}
+                selectedCode={selectedCode}
+                onSelectState={setSelectedCode}
+                layerMode={layerMode}
+                isHistoricalActuals={isHistorical}
+                showEpiClim={showEpiClim}
+                epiclimDistricts={epiclimData?.districts || []}
+                searchedCity={cityResult}
+              />
+            </div>
           )}
         </div>
 
         {/* Right Side Panel: State Epidemiological Brief */}
         <div className="lg:col-span-4 bg-white border border-[#BAE0FD] rounded-lg shadow-[0_1px_2px_rgba(15,23,42,0.03)] p-4 space-y-4">
-          {selectedState ? (
+          {loading && !selectedState ? (
+            <div className="space-y-4 animate-pulse">
+              <div className="flex items-start justify-between border-b border-slate-100 pb-3">
+                <div className="space-y-2">
+                  <div className="h-3 w-28 rounded-sm bg-[#F0F7FF]" />
+                  <div className="h-6 w-40 rounded-sm bg-[#E0F0FE]" />
+                </div>
+                <div className="h-6 w-16 rounded-full bg-[#E0F0FE]" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="h-20 rounded-md bg-[#F0F7FF]" />
+                <div className="h-20 rounded-md bg-[#F0F7FF]" />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="h-12 rounded-md bg-[#F0F7FF]" />
+                <div className="h-12 rounded-md bg-[#F0F7FF]" />
+                <div className="h-12 rounded-md bg-[#F0F7FF]" />
+                <div className="h-12 rounded-md bg-[#F0F7FF]" />
+              </div>
+              <div className="space-y-2.5 pt-2 border-t border-slate-100">
+                <div className="h-3 w-36 rounded-sm bg-[#E0F0FE]" />
+                <div className="h-2 w-full rounded-full bg-[#F0F7FF]" />
+                <div className="h-2 w-5/6 rounded-full bg-[#F0F7FF]" />
+                <div className="h-2 w-2/3 rounded-full bg-[#F0F7FF]" />
+              </div>
+              <div className="h-32 rounded-md bg-[#F0F7FF]" />
+            </div>
+          ) : selectedState ? (
             <>
               <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
                 <div>
@@ -876,7 +947,21 @@ export default function SurveillanceDashboardPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredStates.map((st) => {
+              {loading && filteredStates.length === 0
+                ? Array.from({ length: 6 }).map((_, idx) => (
+                    <tr key={idx} className="animate-pulse">
+                      <td className="px-4 py-3"><div className="h-3.5 w-28 rounded-sm bg-[#E0F0FE]" /></td>
+                      <td className="px-4 py-3"><div className="h-3.5 w-20 rounded-sm bg-[#F0F7FF]" /></td>
+                      <td className="px-4 py-3"><div className="h-3.5 w-10 ml-auto rounded-sm bg-[#E0F0FE]" /></td>
+                      <td className="px-4 py-3"><div className="h-4 w-16 rounded-full bg-[#F0F7FF]" /></td>
+                      <td className="px-4 py-3"><div className="h-3.5 w-10 ml-auto rounded-sm bg-[#F0F7FF]" /></td>
+                      <td className="px-4 py-3"><div className="h-3.5 w-10 ml-auto rounded-sm bg-[#F0F7FF]" /></td>
+                      <td className="px-4 py-3"><div className="h-3.5 w-10 ml-auto rounded-sm bg-[#F0F7FF]" /></td>
+                      <td className="px-4 py-3"><div className="h-3.5 w-10 ml-auto rounded-sm bg-[#F0F7FF]" /></td>
+                      <td className="px-4 py-3"><div className="h-3.5 w-12 ml-auto rounded-sm bg-[#F0F7FF]" /></td>
+                    </tr>
+                  ))
+                : filteredStates.map((st) => {
                 const isSelected = st.code === selectedCode;
                 return (
                   <tr

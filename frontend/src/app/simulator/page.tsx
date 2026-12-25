@@ -221,10 +221,16 @@ export default function ClimateSimulatorPage() {
                   Simulated Forecast · {result?.state || stateCode} ({result?.city || "—"})
                 </div>
                 <div className="mt-1 flex items-baseline gap-3">
-                  <span className="text-4xl font-semibold font-mono tabular-nums text-slate-900">
-                    {result ? result.predicted_cases.toLocaleString() : "—"}
-                  </span>
-                  <span className="text-sm text-slate-500">predicted weekly cases</span>
+                  {loading && !result ? (
+                    <div className="h-10 w-28 rounded-sm bg-[#E0F0FE] animate-pulse" />
+                  ) : (
+                    <>
+                      <span className="text-4xl font-semibold font-mono tabular-nums text-slate-900">
+                        {result ? result.predicted_cases.toLocaleString() : "—"}
+                      </span>
+                      <span className="text-sm text-slate-500">predicted weekly cases</span>
+                    </>
+                  )}
                 </div>
               </div>
               {result && (

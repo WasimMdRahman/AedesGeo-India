@@ -99,12 +99,13 @@ export default function SurveillanceDashboardPage() {
     }
   };
 
-  // Load EpiClim Dengue-only real district outbreak index once
+  // Lazy-load EpiClim 346-district overlay only when user toggles it on
   useEffect(() => {
+    if (!showEpiClim || epiclimData) return;
     fetchEpiClimDistricts()
       .then(setEpiclimData)
       .catch(() => {});
-  }, []);
+  }, [showEpiClim, epiclimData]);
 
   // Load national overview whenever mode, granularity, month, scenario, year, or week changes
   useEffect(() => {

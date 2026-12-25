@@ -56,6 +56,9 @@ class AppState:
     forecast_2027_cache: dict[str, pd.DataFrame] = {}
     epiclim_districts: dict[str, Any] = {}
     city_cache: dict[str, tuple[float, dict[str, Any]]] = {}
+    overview_cache: dict[tuple[Any, ...], dict[str, Any]] = {}
+    state_dfs: dict[str, pd.DataFrame] = {}
+    available_real_years: list[int] = []
     pred_thresholds: dict[str, float] = {"p50": 0.4, "p75": 1.2, "p90": 3.0, "max": 12.0}
 
 
@@ -148,11 +151,20 @@ def load_artifacts() -> None:
     f_model = STATE.bundle.get("forecast_model", STATE.bundle["best_model"])
     STATE.forecast_explainer = shap.TreeExplainer(f_model)
     STATE.forecast_2027_cache = {}
+    STATE.overview_cache = {}
     epiclim_path = DATA_DIR / "epiclim_dengue_districts.json"
     STATE.epiclim_districts = json.loads(epiclim_path.read_text(encoding="utf-8")) if epiclim_path.exists() else {}
 
+    # Pre-index per-state DataFrames once at startup (avoids copying 40k rows per request)
+    valid_df = STATE.feat_df.dropna(subset=STATE.bundle["feature_columns"])
+    STATE.state_dfs = {
+        str(code): grp.sort_values("week_start").reset_index(drop=True)
+        for code, grp in valid_df.groupby("state_code")
+    }
+    STATE.available_real_years = sorted(int(y) for y in valid_df[valid_df["cases"].notna()]["year"].unique().tolist())
+
     # Calibrate empirical risk percentiles from the model's real 2009-2022 predictions
-    real_rows = STATE.feat_df.dropna(subset=STATE.bundle["feature_columns"] + ["cases"])
+    real_rows = valid_df[valid_df["cases"].notna()]
     if not real_rows.empty:
         real_preds = np.maximum(0.0, np.expm1(f_model.predict(real_rows[STATE.bundle["feature_columns"]].astype(float))))
         STATE.pred_thresholds = {
@@ -245,7 +257,7 @@ SCENARIO_FACTORS: dict[str, dict[str, Any]] = {
 
 
 def get_2027_forecast_df(scenario: str) -> pd.DataFrame:
-    """Autoregressively roll forward all 52 weeks of 2027 using the 2000-2026 refit model."""
+    """Autoregressively roll forward all 52 weeks of 2027 in 52 vectorized batches (29 states/week)."""
     sc_key = scenario if scenario in SCENARIO_FACTORS else "normal"
     if sc_key in STATE.forecast_2027_cache:
         return STATE.forecast_2027_cache[sc_key]
@@ -256,9 +268,8 @@ def get_2027_forecast_df(scenario: str) -> pd.DataFrame:
     cfg = SCENARIO_FACTORS[sc_key]
     f_model = STATE.bundle.get("forecast_model", STATE.bundle["best_model"])
     cols = STATE.bundle["feature_columns"]
-    recent_10y = STATE.feat_df[STATE.feat_df["year"] >= 2017].copy()
+    recent_10y = STATE.feat_df[STATE.feat_df["year"] >= 2017]
 
-    # Weekly climatology per state (averaged across 2017-2026)
     clim = (
         recent_10y.groupby(["state_code", "week_of_year"], as_index=False)
         .agg(
@@ -268,85 +279,112 @@ def get_2027_forecast_df(scenario: str) -> pd.DataFrame:
             humidity_pct=("humidity_pct", "mean"),
         )
     )
+    clim_lookup: dict[tuple[str, int], tuple[float, float, float, float]] = {
+        (str(r["state_code"]), int(r["week_of_year"])): (
+            float(r["rainfall_mm"]),
+            float(r["temp_mean_c"]),
+            float(r["temp_max_c"]),
+            float(r["humidity_pct"]),
+        )
+        for _, r in clim.iterrows()
+    }
+
+    codes = list(STATE.states_meta.keys())
+    buffers: dict[str, dict[str, Any]] = {}
+    for code in codes:
+        meta = STATE.states_meta[code]
+        st_hist = STATE.state_dfs.get(code)
+        if st_hist is None or st_hist.empty:
+            continue
+        real_st = st_hist[st_hist["cases"].notna()]
+        woy_mean = real_st.groupby("week_of_year")["cases"].mean().to_dict() if not real_st.empty else {}
+        buffers[code] = {
+            "meta": meta,
+            "rain": list(st_hist["rainfall_mm"].tail(4).astype(float).values),
+            "hum": list(st_hist["humidity_pct"].tail(2).astype(float).values),
+            "temp": list(st_hist["temp_mean_c"].tail(2).astype(float).values),
+            "cases": [float(woy_mean.get(w, 0.5)) for w in (49, 50, 51, 52)],
+            "woy_mean": woy_mean,
+            "lai": float(meta.get("mean_lai", 18.0)),
+        }
 
     weeks_2027 = pd.date_range("2027-01-04", "2027-12-27", freq="W-MON")
     all_rows: list[dict[str, Any]] = []
+    active_codes = list(buffers.keys())
 
-    for code, meta in STATE.states_meta.items():
-        st_hist = STATE.feat_df[STATE.feat_df["state_code"] == code].sort_values("week_start")
-        st_clim = clim[clim["state_code"] == code].set_index("week_of_year")
+    for dt in weeks_2027:
+        woy = int(dt.isocalendar().week)
+        clim_woy = min(52, max(1, woy))
+        angle = 2.0 * math.pi * woy / 52.0
+        w_sin, w_cos = math.sin(angle), math.cos(angle)
+        w_str = dt.strftime("%Y-%m-%d")
 
-        # Seed lag buffers from the end of 2026 climate + real 2009-2022 seasonal baseline
-        rain_buf = list(st_hist["rainfall_mm"].tail(4).astype(float).values)
-        hum_buf = list(st_hist["humidity_pct"].tail(2).astype(float).values)
-        temp_buf = list(st_hist["temp_mean_c"].tail(2).astype(float).values)
-        real_st = st_hist[st_hist["cases"].notna()]
-        woy_real_mean = real_st.groupby("week_of_year")["cases"].mean().to_dict() if not real_st.empty else {}
-        case_buf = [float(woy_real_mean.get(w, 0.5)) for w in (49, 50, 51, 52)]
-        state_lai = float(meta.get("mean_lai", 18.0))
+        week_feats: list[dict[str, Any]] = []
+        for code in active_codes:
+            b = buffers[code]
+            meta = b["meta"]
+            c_rain, c_temp, c_tmax, c_hum = clim_lookup.get((code, clim_woy), (25.0, 27.0, 32.0, 68.0))
+            rain = max(0.0, c_rain * cfg["rain_mult"])
+            temp = c_temp + cfg["temp_delta"]
+            temp_max = c_tmax + cfg["temp_delta"]
+            hum = min(98.0, max(15.0, c_hum + cfg["hum_delta"]))
 
-        for dt in weeks_2027:
-            woy = int(dt.isocalendar().week)
-            clim_woy = min(52, max(1, woy))
-            c_row = st_clim.loc[clim_woy] if clim_woy in st_clim.index else st_clim.iloc[0]
+            seasonal_prior = float(b["woy_mean"].get(clim_woy, 0.5)) * (0.7 + 0.3 * cfg["rain_mult"])
+            eff_lag1 = 0.55 * b["cases"][-1] + 0.45 * seasonal_prior
+            eff_lag2 = 0.55 * b["cases"][-2] + 0.45 * float(b["woy_mean"].get(max(1, clim_woy - 1), seasonal_prior))
+            eff_roll4 = 0.55 * float(np.mean(b["cases"][-4:])) + 0.45 * seasonal_prior
 
-            rain = max(0.0, float(c_row["rainfall_mm"]) * cfg["rain_mult"])
-            temp = float(c_row["temp_mean_c"]) + cfg["temp_delta"]
-            temp_max = float(c_row["temp_max_c"]) + cfg["temp_delta"]
-            hum = min(98.0, max(15.0, float(c_row["humidity_pct"]) + cfg["hum_delta"]))
-            angle = 2.0 * math.pi * woy / 52.0
+            week_feats.append(
+                {
+                    "rainfall_mm": rain,
+                    "temp_mean_c": temp,
+                    "temp_max_c": temp_max,
+                    "humidity_pct": hum,
+                    "lai": b["lai"],
+                    "rain_lag1": b["rain"][-1],
+                    "rain_lag2": b["rain"][-2],
+                    "rain_lag3": b["rain"][-3],
+                    "rain_lag4": b["rain"][-4],
+                    "rain_roll4": sum(b["rain"][-4:]),
+                    "hum_lag1": b["hum"][-1],
+                    "hum_lag2": b["hum"][-2],
+                    "temp_lag1": b["temp"][-1],
+                    "temp_lag2": b["temp"][-2],
+                    "cases_lag1": eff_lag1,
+                    "cases_lag2": eff_lag2,
+                    "cases_roll4": eff_roll4,
+                    "pop_density": float(meta["pop_density"]),
+                    "urban_pct": float(meta["urban_pct"]),
+                    "lat": float(meta["lat"]),
+                    "lon": float(meta["lon"]),
+                    "week_sin": w_sin,
+                    "week_cos": w_cos,
+                }
+            )
 
-            # Blend autoregressive rollout with real 2009-2022 seasonal prior (prevents Jan-Jun decay to zero)
-            seasonal_prior = float(woy_real_mean.get(clim_woy, 0.5)) * (0.7 + 0.3 * cfg["rain_mult"])
-            eff_lag1 = 0.55 * case_buf[-1] + 0.45 * seasonal_prior
-            eff_lag2 = 0.55 * case_buf[-2] + 0.45 * float(woy_real_mean.get(max(1, clim_woy - 1), seasonal_prior))
-            eff_roll4 = 0.55 * float(np.mean(case_buf[-4:])) + 0.45 * seasonal_prior
+        # Single vectorized batch prediction for all 29 states this week!
+        X_batch = pd.DataFrame(week_feats)[cols].astype(float)
+        preds_batch = np.maximum(0.0, np.expm1(f_model.predict(X_batch)))
 
-            feat_dict = {
-                "rainfall_mm": rain,
-                "temp_mean_c": temp,
-                "temp_max_c": temp_max,
-                "humidity_pct": hum,
-                "lai": state_lai,
-                "rain_lag1": rain_buf[-1],
-                "rain_lag2": rain_buf[-2],
-                "rain_lag3": rain_buf[-3],
-                "rain_lag4": rain_buf[-4],
-                "rain_roll4": sum(rain_buf[-4:]),
-                "hum_lag1": hum_buf[-1],
-                "hum_lag2": hum_buf[-2],
-                "temp_lag1": temp_buf[-1],
-                "temp_lag2": temp_buf[-2],
-                "cases_lag1": eff_lag1,
-                "cases_lag2": eff_lag2,
-                "cases_roll4": eff_roll4,
-                "pop_density": float(meta["pop_density"]),
-                "urban_pct": float(meta["urban_pct"]),
-                "lat": float(meta["lat"]),
-                "lon": float(meta["lon"]),
-                "week_sin": math.sin(angle),
-                "week_cos": math.cos(angle),
-            }
-
-            X_one = pd.DataFrame([feat_dict])[cols].astype(float)
-            pred_cases = max(0.0, float(np.expm1(f_model.predict(X_one)[0])))
-
+        for code, feat, pred_c in zip(active_codes, week_feats, preds_batch):
+            pred_val = float(pred_c)
             all_rows.append(
                 {
                     "state_code": code,
                     "week_start": dt,
-                    "week_str": dt.strftime("%Y-%m-%d"),
-                    "predicted_cases": pred_cases,
-                    **feat_dict,
+                    "week_str": w_str,
+                    "predicted_cases": pred_val,
+                    **feat,
                 }
             )
-
-            rain_buf.append(rain)
-            hum_buf.append(hum)
-            temp_buf.append(temp)
-            case_buf.append(pred_cases)
+            b = buffers[code]
+            b["rain"].append(feat["rainfall_mm"])
+            b["hum"].append(feat["humidity_pct"])
+            b["temp"].append(feat["temp_mean_c"])
+            b["cases"].append(pred_val)
 
     out_df = pd.DataFrame(all_rows)
+    out_df["month"] = out_df["week_start"].dt.month
     STATE.forecast_2027_cache[sc_key] = out_df
     return out_df
 
@@ -496,15 +534,17 @@ def overview(
     if STATE.feat_df is None:
         raise HTTPException(status_code=503, detail="Dataset not loaded")
 
-    df = STATE.feat_df.dropna(subset=STATE.bundle["feature_columns"]).copy()
-    available_years = sorted(int(y) for y in df[df["cases"].notna()]["year"].unique().tolist())
-    cols = STATE.bundle["feature_columns"]
     eff_gran = "weekly" if mode == "live" else granularity
     selected_month = month if month is not None else 9  # September monsoon peak default
+    cache_key = (mode, eff_gran, year, selected_month, week, scenario)
+    if mode != "live" and cache_key in STATE.overview_cache:
+        return STATE.overview_cache[cache_key]
+
+    available_years = STATE.available_real_years
+    cols = STATE.bundle["feature_columns"]
 
     if mode == "forecast2027":
-        f_df = get_2027_forecast_df(scenario).copy()
-        f_df["month"] = f_df["week_start"].dt.month
+        f_df = get_2027_forecast_df(scenario)
         available_weeks = sorted(f_df["week_str"].unique().tolist())
         sep_weeks = [w for w in available_weeks if "-09-" in w]
         default_week = sep_weeks[len(sep_weeks) // 2] if sep_weeks else available_weeks[-1]
@@ -512,16 +552,16 @@ def overview(
         selected_year = 2027
         live_weather = {}
     else:
-        real_df = df[df["cases"].notna()]
         if week and week[:4].isdigit() and int(week[:4]) in available_years:
             selected_year = int(week[:4])
         else:
             selected_year = year if (year in available_years) else (2019 if 2019 in available_years else available_years[-1])
 
-        year_df = real_df[real_df["year"] == selected_year]
-        available_weeks = sorted(year_df["week_start"].dt.strftime("%Y-%m-%d").unique().tolist())
+        sample_st = next(iter(STATE.state_dfs.values()))
+        yr_rows = sample_st[(sample_st["year"] == selected_year) & sample_st["cases"].notna()]
+        available_weeks = sorted(yr_rows["week_start"].dt.strftime("%Y-%m-%d").unique().tolist())
         sep_weeks = [w for w in available_weeks if "-09-" in w]
-        default_week = sep_weeks[len(sep_weeks) // 2] if sep_weeks else available_weeks[-1]
+        default_week = sep_weeks[len(sep_weeks) // 2] if sep_weeks else (available_weeks[-1] if available_weeks else f"{selected_year}-09-16")
         selected_week = week if (week and week in available_weeks) else default_week
         live_weather = get_live_weather_all() if mode == "live" else {}
 
@@ -529,8 +569,8 @@ def overview(
     labels = STATE.bundle["feature_labels"]
 
     for code, meta in STATE.states_meta.items():
-        st_df = df[df["state_code"] == code].sort_values("week_start")
-        if st_df.empty:
+        st_df = STATE.state_dfs.get(code)
+        if st_df is None or st_df.empty:
             continue
 
         if mode == "forecast2027":
@@ -680,7 +720,7 @@ def overview(
         else (f"{MONTH_NAMES[selected_month - 1]} {selected_year}" if eff_gran == "monthly" else selected_week)
     )
 
-    return {
+    payload = {
         "mode": mode,
         "granularity": eff_gran,
         "scenario": scenario if mode == "forecast2027" else None,
@@ -706,6 +746,9 @@ def overview(
         },
         "states": rows_out,
     }
+    if mode != "live":
+        STATE.overview_cache[cache_key] = payload
+    return payload
 
 
 @app.get("/api/states/{state_code}")

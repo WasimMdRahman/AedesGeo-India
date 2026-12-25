@@ -481,22 +481,30 @@ def health() -> dict[str, Any]:
     }
 
 
+MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
 @app.get("/api/overview")
 def overview(
-    mode: str = Query("historical", pattern="^(historical|live|forecast2027)$"),
-    year: int | None = Query(None, description="Calendar year (e.g. 2000-2026)"),
-    week: str | None = Query(None, description="ISO date YYYY-MM-DD for historical or 2027 forecast week"),
+    mode: str = Query("forecast2027", pattern="^(historical|live|forecast2027)$"),
+    granularity: str = Query("monthly", pattern="^(monthly|weekly)$"),
+    year: int | None = Query(None, description="Calendar year (2009-2022 for historical)"),
+    month: int | None = Query(None, ge=1, le=12, description="Month 1-12 when granularity=monthly"),
+    week: str | None = Query(None, description="ISO date YYYY-MM-DD when granularity=weekly"),
     scenario: str = Query("normal", pattern="^(normal|lanina|elnino)$"),
 ) -> dict[str, Any]:
     if STATE.feat_df is None:
         raise HTTPException(status_code=503, detail="Dataset not loaded")
 
     df = STATE.feat_df.dropna(subset=STATE.bundle["feature_columns"]).copy()
-    available_years = sorted(int(y) for y in df["year"].unique().tolist())
+    available_years = sorted(int(y) for y in df[df["cases"].notna()]["year"].unique().tolist())
     cols = STATE.bundle["feature_columns"]
+    eff_gran = "weekly" if mode == "live" else granularity
+    selected_month = month if month is not None else 9  # September monsoon peak default
 
     if mode == "forecast2027":
-        f_df = get_2027_forecast_df(scenario)
+        f_df = get_2027_forecast_df(scenario).copy()
+        f_df["month"] = f_df["week_start"].dt.month
         available_weeks = sorted(f_df["week_str"].unique().tolist())
         sep_weeks = [w for w in available_weeks if "-09-" in w]
         default_week = sep_weeks[len(sep_weeks) // 2] if sep_weeks else available_weeks[-1]
@@ -504,9 +512,7 @@ def overview(
         selected_year = 2027
         live_weather = {}
     else:
-        # In historical mode, restrict strictly to 2009-2022 where 100% real EpiClim/IDSP cases exist
         real_df = df[df["cases"].notna()]
-        available_years = sorted(int(y) for y in real_df["year"].unique().tolist())
         if week and week[:4].isdigit() and int(week[:4]) in available_years:
             selected_year = int(week[:4])
         else:
@@ -520,6 +526,7 @@ def overview(
         live_weather = get_live_weather_all() if mode == "live" else {}
 
     rows_out: list[dict[str, Any]] = []
+    labels = STATE.bundle["feature_labels"]
 
     for code, meta in STATE.states_meta.items():
         st_df = df[df["state_code"] == code].sort_values("week_start")
@@ -527,16 +534,34 @@ def overview(
             continue
 
         if mode == "forecast2027":
-            f_row = f_df[(f_df["state_code"] == code) & (f_df["week_str"] == selected_week)]
-            base_row = f_row.iloc[-1:].copy() if not f_row.empty else f_df[f_df["state_code"] == code].iloc[-1:].copy()
+            if eff_gran == "monthly":
+                m_rows = f_df[(f_df["state_code"] == code) & (f_df["month"] == selected_month)]
+                if m_rows.empty:
+                    m_rows = f_df[f_df["state_code"] == code].iloc[-4:]
+                pred_cases_total = float(m_rows["predicted_cases"].sum())
+                peak_weekly_pred = float(m_rows["predicted_cases"].max())
+                rep_row = m_rows.loc[[m_rows["predicted_cases"].idxmax()]]
+                rain_val = float(m_rows["rainfall_mm"].sum())
+                rain_lag2_val = float(m_rows["rain_lag2"].mean())
+                temp_val = float(m_rows["temp_mean_c"].mean())
+                temp_max_val = float(m_rows["temp_max_c"].max())
+                hum_val = float(m_rows["humidity_pct"].mean())
+            else:
+                f_row = f_df[(f_df["state_code"] == code) & (f_df["week_str"] == selected_week)]
+                rep_row = f_row.iloc[-1:].copy() if not f_row.empty else f_df[f_df["state_code"] == code].iloc[-1:].copy()
+                pred_cases_total = float(rep_row["predicted_cases"].iloc[0])
+                peak_weekly_pred = pred_cases_total
+                rain_val = float(rep_row["rainfall_mm"].iloc[0])
+                rain_lag2_val = float(rep_row["rain_lag2"].iloc[0])
+                temp_val = float(rep_row["temp_mean_c"].iloc[0])
+                temp_max_val = float(rep_row["temp_max_c"].iloc[0])
+                hum_val = float(rep_row["humidity_pct"].iloc[0])
+
             weather_source = SCENARIO_FACTORS[scenario]["label"]
             actual_cases = None
-            pred_cases = float(base_row["predicted_cases"].iloc[0])
-            # Compute SHAP using forecast_explainer
-            X_one = base_row[cols].astype(float)
+            X_one = rep_row[cols].astype(float)
             sv = STATE.forecast_explainer.shap_values(X_one)
             vals = sv[0] if getattr(sv, "ndim", 1) == 2 else sv
-            labels = STATE.bundle["feature_labels"]
             drivers = sorted(
                 [
                     {
@@ -551,6 +576,10 @@ def overview(
                 key=lambda d: abs(d["shap_impact"]),
                 reverse=True,
             )
+            risk_level, risk_score = classify_risk(peak_weekly_pred, meta, use_model_scale=True)
+            pred_int = int(round(pred_cases_total))
+            gov_response = build_gov_response(risk_level, pred_int)
+
         elif mode == "live":
             base_row = st_df.iloc[-1:].copy()
             lw = live_weather.get(code, {})
@@ -563,33 +592,54 @@ def overview(
                 base_row["rain_lag2"] = st_df.iloc[-2]["rainfall_mm"] if len(st_df) > 1 else lw["rainfall_mm"]
                 base_row["rain_lag3"] = st_df.iloc[-3]["rainfall_mm"] if len(st_df) > 2 else lw["rainfall_mm"]
                 base_row["rain_lag4"] = st_df.iloc[-4]["rainfall_mm"] if len(st_df) > 3 else lw["rainfall_mm"]
-                base_row["cases_lag1"] = st_df.iloc[-1]["cases"]
-                base_row["cases_lag2"] = st_df.iloc[-2]["cases"] if len(st_df) > 1 else st_df.iloc[-1]["cases"]
+                base_row["cases_lag1"] = st_df.iloc[-1]["cases_roll4"]
+                base_row["cases_lag2"] = st_df.iloc[-2]["cases_roll4"] if len(st_df) > 1 else st_df.iloc[-1]["cases_roll4"]
                 now_week = pd.Timestamp.now().isocalendar().week
                 base_row["week_sin"] = math.sin(2.0 * math.pi * now_week / 52.0)
                 base_row["week_cos"] = math.cos(2.0 * math.pi * now_week / 52.0)
-            weather_source = lw.get("source", "NASA POWER Cached Baseline")
+            weather_source = lw.get("source", "NASA POWER Regional Baseline")
             actual_cases = None
             pred_cases, drivers = predict_with_shap(base_row[cols])
+            risk_level, risk_score = classify_risk(pred_cases, meta, use_model_scale=True)
+            pred_int = int(round(pred_cases))
+            gov_response = build_gov_response(risk_level, pred_int)
+            r0 = base_row.iloc[0]
+            rain_val, rain_lag2_val = float(r0["rainfall_mm"]), float(r0["rain_lag2"])
+            temp_val, temp_max_val, hum_val = float(r0["temp_mean_c"]), float(r0["temp_max_c"]), float(r0["humidity_pct"])
+
         else:
-            match = st_df[st_df["week_start"].dt.strftime("%Y-%m-%d") == selected_week]
-            base_row = match.iloc[-1:].copy() if not match.empty else st_df.iloc[-1:].copy()
-            raw_c = base_row["cases"].iloc[0]
-            actual_cases = int(raw_c) if pd.notna(raw_c) else None
-            weather_source = (
-                "NASA POWER + Real EpiClim/IDSP Record"
-                if actual_cases is not None
-                else "NASA POWER Satellite (Out-of-Sample AI Forecast)"
-            )
-            pred_cases, drivers = predict_with_shap(base_row[cols])
+            st_yr = st_df[(st_df["year"] == selected_year) & st_df["cases"].notna()]
+            if eff_gran == "monthly":
+                m_rows = st_yr[st_yr["month"] == selected_month]
+                if m_rows.empty:
+                    m_rows = st_yr.tail(4)
+                actual_cases = int(round(float(m_rows["cases"].sum())))
+                peak_actual = float(m_rows["cases"].max()) if not m_rows.empty else 0.0
+                rep_row = m_rows.loc[[m_rows["cases"].idxmax()]] if not m_rows.empty else st_df.iloc[-1:]
+                preds_m = np.maximum(0.0, np.expm1(STATE.bundle["best_model"].predict(m_rows[cols].astype(float))))
+                pred_int = int(round(float(preds_m.sum())))
+                _, drivers = predict_with_shap(rep_row[cols])
+                risk_level, risk_score = classify_risk(peak_actual, meta, use_model_scale=False)
+                gov_response = build_gov_response(risk_level, actual_cases)
+                rain_val = float(m_rows["rainfall_mm"].sum())
+                rain_lag2_val = float(m_rows["rain_lag2"].mean())
+                temp_val = float(m_rows["temp_mean_c"].mean())
+                temp_max_val = float(m_rows["temp_max_c"].max())
+                hum_val = float(m_rows["humidity_pct"].mean())
+            else:
+                match = st_yr[st_yr["week_start"].dt.strftime("%Y-%m-%d") == selected_week]
+                base_row = match.iloc[-1:].copy() if not match.empty else st_yr.iloc[-1:].copy()
+                raw_c = base_row["cases"].iloc[0]
+                actual_cases = int(raw_c) if pd.notna(raw_c) else 0
+                pred_cases, drivers = predict_with_shap(base_row[cols])
+                pred_int = int(round(pred_cases))
+                risk_level, risk_score = classify_risk(float(actual_cases), meta, use_model_scale=False)
+                gov_response = build_gov_response(risk_level, actual_cases)
+                r0 = base_row.iloc[0]
+                rain_val, rain_lag2_val = float(r0["rainfall_mm"]), float(r0["rain_lag2"])
+                temp_val, temp_max_val, hum_val = float(r0["temp_mean_c"]), float(r0["temp_max_c"]), float(r0["humidity_pct"])
+            weather_source = "NASA POWER + Real EpiClim/IDSP Record"
 
-        # In historical mode, classify risk from real observed actual_cases; in forecast/live, use model-calibrated percentiles
-        metric_val = float(actual_cases) if (mode == "historical" and actual_cases is not None) else pred_cases
-        risk_level, risk_score = classify_risk(metric_val, meta, use_model_scale=(mode != "historical"))
-        pred_int = int(round(pred_cases))
-        gov_response = build_gov_response(risk_level, int(round(metric_val)))
-
-        r0 = base_row.iloc[0]
         rows_out.append(
             {
                 "code": code,
@@ -604,11 +654,11 @@ def overview(
                 "actual_cases": actual_cases,
                 "risk_level": risk_level,
                 "risk_score": risk_score,
-                "rainfall_mm": round(float(r0["rainfall_mm"]), 1),
-                "rain_lag2_mm": round(float(r0["rain_lag2"]), 1),
-                "temp_mean_c": round(float(r0["temp_mean_c"]), 1),
-                "temp_max_c": round(float(r0["temp_max_c"]), 1),
-                "humidity_pct": round(float(r0["humidity_pct"]), 1),
+                "rainfall_mm": round(rain_val, 1),
+                "rain_lag2_mm": round(rain_lag2_val, 1),
+                "temp_mean_c": round(temp_val, 1),
+                "temp_max_c": round(temp_max_val, 1),
+                "humidity_pct": round(hum_val, 1),
                 "weather_source": weather_source,
                 "top_drivers": drivers[:5],
                 "gov_response": gov_response,
@@ -624,12 +674,20 @@ def overview(
     total_beds = sum(r["gov_response"]["resources"]["hospital_beds"] for r in rows_out)
     total_kits = sum(r["gov_response"]["resources"]["ns1_test_kits"] for r in rows_out)
 
+    window_label = (
+        "Live 7-Day Forecast"
+        if mode == "live"
+        else (f"{MONTH_NAMES[selected_month - 1]} {selected_year}" if eff_gran == "monthly" else selected_week)
+    )
+
     return {
         "mode": mode,
+        "granularity": eff_gran,
         "scenario": scenario if mode == "forecast2027" else None,
         "selected_year": selected_year,
+        "selected_month": selected_month,
         "available_years": available_years,
-        "selected_week": "Live 7-Day Forecast" if mode == "live" else selected_week,
+        "selected_week": window_label,
         "available_weeks": available_weeks,
         "best_model": STATE.bundle["best_model_name"],
         "summary": {
@@ -651,34 +709,102 @@ def overview(
 
 
 @app.get("/api/states/{state_code}")
-def state_detail(state_code: str) -> dict[str, Any]:
+def state_detail(
+    state_code: str,
+    mode: str = Query("forecast2027", pattern="^(historical|live|forecast2027)$"),
+    granularity: str = Query("monthly", pattern="^(monthly|weekly)$"),
+    year: int | None = Query(None),
+    scenario: str = Query("normal", pattern="^(normal|lanina|elnino)$"),
+) -> dict[str, Any]:
     code = state_code.upper()
     if code not in STATE.states_meta or STATE.feat_df is None:
         raise HTTPException(status_code=404, detail=f"State code '{state_code}' not found")
 
     meta = STATE.states_meta[code]
-    st_df = STATE.feat_df[STATE.feat_df["state_code"] == code].dropna(subset=STATE.bundle["feature_columns"]).sort_values("week_start")
-    recent = st_df[st_df["cases"].notna()].tail(52).copy()
+    cols = STATE.bundle["feature_columns"]
+
+    if mode == "forecast2027":
+        f_df = get_2027_forecast_df(scenario)
+        st_f = f_df[f_df["state_code"] == code].copy().sort_values("week_start")
+        st_f["month"] = st_f["week_start"].dt.month
+        if granularity == "monthly":
+            m_grp = st_f.groupby("month", as_index=False).agg(
+                predicted_cases=("predicted_cases", "sum"),
+                rainfall_mm=("rainfall_mm", "sum"),
+                temp_mean_c=("temp_mean_c", "mean"),
+                humidity_pct=("humidity_pct", "mean"),
+            )
+            history = [
+                {
+                    "week": f"{MONTH_NAMES[int(r['month']) - 1]} 2027",
+                    "actual_cases": None,
+                    "predicted_cases": int(round(float(r["predicted_cases"]))),
+                    "rainfall_mm": round(float(r["rainfall_mm"]), 1),
+                    "temp_mean_c": round(float(r["temp_mean_c"]), 1),
+                    "humidity_pct": round(float(r["humidity_pct"]), 1),
+                }
+                for _, r in m_grp.iterrows()
+            ]
+        else:
+            history = [
+                {
+                    "week": r["week_str"],
+                    "actual_cases": None,
+                    "predicted_cases": int(round(float(r["predicted_cases"]))),
+                    "rainfall_mm": round(float(r["rainfall_mm"]), 1),
+                    "temp_mean_c": round(float(r["temp_mean_c"]), 1),
+                    "humidity_pct": round(float(r["humidity_pct"]), 1),
+                }
+                for _, r in st_f.iterrows()
+            ]
+        return {"meta": meta, "series_label": f"2027 Forecast ({granularity.title()})", "history_52w": history}
+
+    st_df = STATE.feat_df[
+        (STATE.feat_df["state_code"] == code) & STATE.feat_df["cases"].notna()
+    ].dropna(subset=cols).sort_values("week_start")
+    target_year = year if (year and (st_df["year"] == year).any()) else 2019
+    recent = st_df[st_df["year"] == target_year].copy()
     if recent.empty:
         recent = st_df.tail(52).copy()
 
-    cols = STATE.bundle["feature_columns"]
     preds = np.maximum(0.0, np.expm1(STATE.bundle["best_model"].predict(recent[cols].astype(float))))
+    recent["pred"] = preds
 
-    history = [
-        {
-            "week": row["week_start"].strftime("%Y-%m-%d"),
-            "actual_cases": int(row["cases"]) if pd.notna(row["cases"]) else 0,
-            "predicted_cases": int(round(float(p))),
-            "rainfall_mm": round(float(row["rainfall_mm"]), 1),
-            "temp_mean_c": round(float(row["temp_mean_c"]), 1),
-            "humidity_pct": round(float(row["humidity_pct"]), 1),
-        }
-        for (_, row), p in zip(recent.iterrows(), preds)
-    ]
+    if granularity == "monthly":
+        m_grp = recent.groupby("month", as_index=False).agg(
+            actual_cases=("cases", "sum"),
+            predicted_cases=("pred", "sum"),
+            rainfall_mm=("rainfall_mm", "sum"),
+            temp_mean_c=("temp_mean_c", "mean"),
+            humidity_pct=("humidity_pct", "mean"),
+        )
+        history = [
+            {
+                "week": f"{MONTH_NAMES[int(r['month']) - 1]} {target_year}",
+                "actual_cases": int(round(float(r["actual_cases"]))),
+                "predicted_cases": int(round(float(r["predicted_cases"]))),
+                "rainfall_mm": round(float(r["rainfall_mm"]), 1),
+                "temp_mean_c": round(float(r["temp_mean_c"]), 1),
+                "humidity_pct": round(float(r["humidity_pct"]), 1),
+            }
+            for _, r in m_grp.iterrows()
+        ]
+    else:
+        history = [
+            {
+                "week": row["week_start"].strftime("%Y-%m-%d"),
+                "actual_cases": int(row["cases"]),
+                "predicted_cases": int(round(float(row["pred"]))),
+                "rainfall_mm": round(float(row["rainfall_mm"]), 1),
+                "temp_mean_c": round(float(row["temp_mean_c"]), 1),
+                "humidity_pct": round(float(row["humidity_pct"]), 1),
+            }
+            for _, row in recent.iterrows()
+        ]
 
     return {
         "meta": meta,
+        "series_label": f"{target_year} Actual vs. Model ({granularity.title()})",
         "history_52w": history,
     }
 

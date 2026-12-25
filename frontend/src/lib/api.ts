@@ -54,8 +54,10 @@ export interface StateOverview {
 
 export interface OverviewResponse {
   mode: "historical" | "live" | "forecast2027";
+  granularity?: "monthly" | "weekly";
   scenario?: "normal" | "lanina" | "elnino" | null;
   selected_year: number;
+  selected_month?: number;
   available_years: number[];
   selected_week: string;
   available_weeks: string[];
@@ -77,7 +79,7 @@ export interface OverviewResponse {
 
 export interface StateHistoryPoint {
   week: string;
-  actual_cases: number;
+  actual_cases: number | null;
   predicted_cases: number;
   rainfall_mm: number;
   temp_mean_c: number;
@@ -101,6 +103,7 @@ export interface StateDetailResponse {
     p90_cases: number;
     max_weekly_cases: number;
   };
+  series_label?: string;
   history_52w: StateHistoryPoint[];
 }
 
@@ -216,19 +219,32 @@ export async function fetchOverview(
   mode: "historical" | "live" | "forecast2027",
   week?: string,
   year?: number,
-  scenario: "normal" | "lanina" | "elnino" = "normal"
+  scenario: "normal" | "lanina" | "elnino" = "normal",
+  granularity: "monthly" | "weekly" = "monthly",
+  month: number = 9
 ): Promise<OverviewResponse> {
-  const qs = new URLSearchParams({ mode });
+  const qs = new URLSearchParams({ mode, granularity });
   if (year && mode === "historical") qs.set("year", String(year));
-  if (week && (mode === "historical" || mode === "forecast2027")) qs.set("week", week);
+  if (granularity === "monthly" && mode !== "live") qs.set("month", String(month));
+  if (granularity === "weekly" && week && (mode === "historical" || mode === "forecast2027")) qs.set("week", week);
   if (mode === "forecast2027") qs.set("scenario", scenario);
   const res = await fetch(`${API_BASE}/api/overview?${qs.toString()}`, { cache: "no-store" });
   if (!res.ok) throw new Error(`API error (${res.status})`);
   return res.json();
 }
 
-export async function fetchStateDetail(code: string): Promise<StateDetailResponse> {
-  const res = await fetch(`${API_BASE}/api/states/${encodeURIComponent(code)}`, { cache: "no-store" });
+export async function fetchStateDetail(
+  code: string,
+  mode: "historical" | "live" | "forecast2027" = "forecast2027",
+  granularity: "monthly" | "weekly" = "monthly",
+  year?: number,
+  scenario: "normal" | "lanina" | "elnino" = "normal"
+): Promise<StateDetailResponse> {
+  const qs = new URLSearchParams({ mode, granularity, scenario });
+  if (year && mode === "historical") qs.set("year", String(year));
+  const res = await fetch(`${API_BASE}/api/states/${encodeURIComponent(code)}?${qs.toString()}`, {
+    cache: "no-store",
+  });
   if (!res.ok) throw new Error(`API error (${res.status})`);
   return res.json();
 }

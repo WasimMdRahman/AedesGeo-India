@@ -51,12 +51,17 @@ const IndiaHotspotMap = dynamic(
   }
 );
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 export default function SurveillanceDashboardPage() {
   const [mode, setMode] = useState<"historical" | "live" | "forecast2027">("forecast2027");
+  const [granularity, setGranularity] = useState<"monthly" | "weekly">("monthly");
+  const [selectedMonth, setSelectedMonth] = useState<number>(9);
   const [scenario, setScenario] = useState<"normal" | "lanina" | "elnino">("normal");
   const [selectedYear, setSelectedYear] = useState<number | undefined>(undefined);
   const [selectedWeek, setSelectedWeek] = useState<string | undefined>(undefined);
   const isHistorical = mode === "historical";
+  const isMonthly = granularity === "monthly" && mode !== "live";
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -101,20 +106,20 @@ export default function SurveillanceDashboardPage() {
       .catch(() => {});
   }, []);
 
-  // Load national overview whenever mode, scenario, selectedYear, or selectedWeek changes
+  // Load national overview whenever mode, granularity, month, scenario, year, or week changes
   useEffect(() => {
     let active = true;
     setLoading(true);
     setError(null);
-    fetchOverview(mode, selectedWeek, selectedYear, scenario)
+    fetchOverview(mode, selectedWeek, selectedYear, scenario, granularity, selectedMonth)
       .then((data) => {
         if (!active) return;
         setOverview(data);
         if (mode === "historical") {
           if (!selectedYear) setSelectedYear(data.selected_year);
-          if (!selectedWeek) setSelectedWeek(data.selected_week);
+          if (granularity === "weekly" && !selectedWeek) setSelectedWeek(data.selected_week);
         } else if (mode === "forecast2027") {
-          if (!selectedWeek || !selectedWeek.startsWith("2027-")) {
+          if (granularity === "weekly" && (!selectedWeek || !selectedWeek.startsWith("2027-"))) {
             setSelectedWeek(data.selected_week);
           }
         }
@@ -131,14 +136,14 @@ export default function SurveillanceDashboardPage() {
     return () => {
       active = false;
     };
-  }, [mode, scenario, selectedYear, selectedWeek]);
+  }, [mode, granularity, selectedMonth, scenario, selectedYear, selectedWeek]);
 
-  // Load 52-week history for selected state
+  // Load state curve synced to active mode, granularity, year, and scenario
   useEffect(() => {
     if (!selectedCode) return;
     let active = true;
     setDetailLoading(true);
-    fetchStateDetail(selectedCode)
+    fetchStateDetail(selectedCode, mode, granularity, selectedYear, scenario)
       .then((d) => {
         if (active) setStateDetail(d);
       })
@@ -149,7 +154,7 @@ export default function SurveillanceDashboardPage() {
     return () => {
       active = false;
     };
-  }, [selectedCode]);
+  }, [selectedCode, mode, granularity, selectedYear, scenario]);
 
   const selectedState: StateOverview | null = useMemo(() => {
     if (!overview) return null;
@@ -356,7 +361,15 @@ export default function SurveillanceDashboardPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="bg-white border border-[#BAE0FD] rounded-lg p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>{isHistorical ? "Actual Reported Cases" : "Predicted Weekly Cases"}</span>
+            <span>
+              {isHistorical
+                ? isMonthly
+                  ? "Actual Monthly Cases"
+                  : "Actual Reported Cases"
+                : isMonthly
+                  ? "Predicted Monthly Cases"
+                  : "Predicted Weekly Cases"}
+            </span>
             <Activity className="h-4 w-4 text-[#0369A1]" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
@@ -463,14 +476,56 @@ export default function SurveillanceDashboardPage() {
             </div>
           </div>
 
-          {/* Historical (2000-2026) or 2027 Forecast Timeline Scrubber */}
-          {(mode === "historical" || mode === "forecast2027") && overview && overview.available_weeks.length > 0 && (
-            <div className="px-4 py-2.5 bg-slate-50 border-b border-[#BAE0FD] space-y-2">
-              {mode === "forecast2027" && (
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[#BAE0FD]/70">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#0369A1]">
-                    2027 Seasonal Monsoon Scenario
-                  </span>
+          {/* Monthly (12-Month Horizontal Bar) or Weekly Timeline Scrubber */}
+          {(mode === "historical" || mode === "forecast2027") && overview && (
+            <div className="px-4 py-2.5 bg-slate-50 border-b border-[#BAE0FD] space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[#BAE0FD]/70">
+                <div className="flex flex-wrap items-center gap-2">
+                  {/* Monthly vs Weekly Toggle */}
+                  <div className="inline-flex rounded-md border border-[#BAE0FD] bg-white p-0.5 text-[11px]">
+                    {(["monthly", "weekly"] as const).map((g) => (
+                      <button
+                        key={g}
+                        type="button"
+                        onClick={() => setGranularity(g)}
+                        className={`px-2.5 py-1 rounded-xs font-medium capitalize transition-colors ${
+                          granularity === g
+                            ? "bg-[#0369A1] text-white"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        {g}
+                      </button>
+                    ))}
+                  </div>
+
+                  {mode === "historical" ? (
+                    <select
+                      value={selectedYear ?? overview.selected_year}
+                      onChange={(e) => {
+                        setSelectedYear(Number(e.target.value));
+                        setSelectedWeek(undefined);
+                      }}
+                      aria-label="Select archive year"
+                      className="font-mono text-xs bg-white border border-[#BAE0FD] px-2 py-1 rounded-xs text-slate-900 font-semibold focus:outline-none focus:border-[#0284C7]"
+                    >
+                      {overview.available_years
+                        .slice()
+                        .reverse()
+                        .map((yr) => (
+                          <option key={yr} value={yr}>
+                            {yr}
+                          </option>
+                        ))}
+                    </select>
+                  ) : (
+                    <span className="font-mono text-xs bg-[#E0F0FE] border border-[#BAE0FD] px-2 py-1 rounded-xs text-[#0C4A6E] font-semibold">
+                      2027
+                    </span>
+                  )}
+                </div>
+
+                {mode === "forecast2027" && (
                   <div className="inline-flex rounded-md border border-[#BAE0FD] bg-white p-0.5 text-[11px]">
                     {(
                       [
@@ -493,53 +548,54 @@ export default function SurveillanceDashboardPage() {
                       </button>
                     ))}
                   </div>
-                </div>
-              )}
-
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                <div className="flex items-center gap-2 text-xs font-medium text-slate-700 shrink-0">
-                  {mode === "historical" ? (
-                    <select
-                      value={selectedYear ?? overview.selected_year}
-                      onChange={(e) => {
-                        setSelectedYear(Number(e.target.value));
-                        setSelectedWeek(undefined);
-                      }}
-                      aria-label="Select archive year"
-                      className="font-mono text-xs bg-white border border-[#BAE0FD] px-2 py-0.5 rounded-xs text-slate-900 font-semibold focus:outline-none focus:border-[#0284C7]"
-                    >
-                      {overview.available_years
-                        .slice()
-                        .reverse()
-                        .map((yr) => (
-                          <option key={yr} value={yr}>
-                            {yr}
-                          </option>
-                        ))}
-                    </select>
-                  ) : (
-                    <span className="font-mono text-xs bg-[#0F4C5C]/10 border border-[#0F4C5C]/25 px-2 py-0.5 rounded-xs text-[#0369A1] font-semibold">
-                      2027
-                    </span>
-                  )}
-                  <span>Week of</span>
-                  <span className="font-mono bg-white border border-[#BAE0FD] px-2 py-0.5 rounded-xs text-[#0369A1]">
-                    {selectedWeek || overview.selected_week}
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={overview.available_weeks.length - 1}
-                  value={weekIndex}
-                  onChange={(e) => setSelectedWeek(overview.available_weeks[Number(e.target.value)])}
-                  className="w-full accent-[#0284C7] cursor-pointer"
-                  aria-label="Select surveillance week"
-                />
-                <div className="text-[11px] font-mono text-slate-500 shrink-0">
-                  {overview.available_weeks[0]} → {overview.available_weeks[overview.available_weeks.length - 1]}
-                </div>
+                )}
               </div>
+
+              {granularity === "monthly" ? (
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                  {MONTHS.map((mName, idx) => {
+                    const mNum = idx + 1;
+                    const active = selectedMonth === mNum;
+                    return (
+                      <button
+                        key={mName}
+                        type="button"
+                        onClick={() => setSelectedMonth(mNum)}
+                        className={`flex-1 min-w-[46px] py-1.5 px-2 rounded-md text-xs font-mono font-medium border transition-colors ${
+                          active
+                            ? "bg-[#EAB308] text-slate-900 border-[#CA8A04] font-semibold shadow-2xs"
+                            : "bg-white text-slate-600 border-[#BAE0FD] hover:bg-[#F0F7FF] hover:text-[#0C4A6E]"
+                        }`}
+                      >
+                        {mName}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                overview.available_weeks.length > 0 && (
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                    <div className="flex items-center gap-2 text-xs font-medium text-slate-700 shrink-0">
+                      <span>Week of</span>
+                      <span className="font-mono bg-white border border-[#BAE0FD] px-2 py-0.5 rounded-xs text-[#0369A1]">
+                        {selectedWeek || overview.selected_week}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={overview.available_weeks.length - 1}
+                      value={weekIndex}
+                      onChange={(e) => setSelectedWeek(overview.available_weeks[Number(e.target.value)])}
+                      className="w-full accent-[#0284C7] cursor-pointer"
+                      aria-label="Select surveillance week"
+                    />
+                    <div className="text-[11px] font-mono text-slate-500 shrink-0">
+                      {overview.available_weeks[0]} → {overview.available_weeks[overview.available_weeks.length - 1]}
+                    </div>
+                  </div>
+                )
+              )}
             </div>
           )}
 
@@ -591,7 +647,13 @@ export default function SurveillanceDashboardPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-md border border-[#BAE0FD] bg-slate-50/70 p-3">
                   <div className="text-[11px] text-slate-500">
-                    {isHistorical ? "Actual Reported Cases" : "Predicted Weekly Cases"}
+                    {isHistorical
+                      ? isMonthly
+                        ? "Actual Monthly Cases"
+                        : "Actual Reported Cases"
+                      : isMonthly
+                        ? "Predicted Monthly Cases"
+                        : "Predicted Weekly Cases"}
                   </div>
                   <div className="text-2xl font-semibold font-mono tabular-nums text-slate-900 mt-0.5">
                     {(isHistorical
@@ -696,18 +758,20 @@ export default function SurveillanceDashboardPage() {
                 </div>
               </div>
 
-              {/* 52-Week Trend Sparkline */}
+              {/* Synced Epidemiological Curve (Monthly 12-pt or Weekly 52-pt) */}
               <div className="border-t border-slate-100 pt-3">
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-                    52-Week Epidemiological Curve
+                    {isMonthly ? "12-Month Epidemiological Curve" : "52-Week Epidemiological Curve"}
                   </h3>
-                  <span className="text-[10px] text-slate-400">Actual vs Predicted</span>
+                  <span className="text-[10px] text-slate-400">
+                    {stateDetail?.series_label || (mode === "forecast2027" ? "2027 Forecast" : "Actual vs Model")}
+                  </span>
                 </div>
                 <div className="h-36 w-full">
                   {detailLoading || !stateDetail ? (
                     <div className="h-full flex items-center justify-center text-xs text-slate-400">
-                      Loading history...
+                      Loading curve...
                     </div>
                   ) : (
                     <ResponsiveContainer width="100%" height="100%">
@@ -716,8 +780,8 @@ export default function SurveillanceDashboardPage() {
                         <XAxis
                           dataKey="week"
                           tick={{ fontSize: 10, fill: "#64748B" }}
-                          tickFormatter={(v) => String(v).slice(5, 7)}
-                          interval={8}
+                          tickFormatter={(v) => (isMonthly ? String(v).slice(0, 3) : String(v).slice(5, 7))}
+                          interval={isMonthly ? 1 : 8}
                         />
                         <YAxis tick={{ fontSize: 10, fill: "#64748B" }} />
                         <Tooltip
@@ -727,15 +791,17 @@ export default function SurveillanceDashboardPage() {
                             border: "1px solid #E2E8F0",
                           }}
                         />
-                        <Area
-                          type="monotone"
-                          dataKey="actual_cases"
-                          name="Actual"
-                          stroke="#94A3B8"
-                          fill="#E2E8F0"
-                          fillOpacity={0.5}
-                          strokeWidth={1.5}
-                        />
+                        {mode !== "forecast2027" && (
+                          <Area
+                            type="monotone"
+                            dataKey="actual_cases"
+                            name="Actual"
+                            stroke="#94A3B8"
+                            fill="#E2E8F0"
+                            fillOpacity={0.5}
+                            strokeWidth={1.5}
+                          />
+                        )}
                         <Area
                           type="monotone"
                           dataKey="predicted_cases"
